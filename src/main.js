@@ -11,6 +11,7 @@ import { lireSources, etatSources, SOURCES } from './sources.js';
 import { formaterConsole, envoyerDiscord, choisirWebhooks } from './notify.js';
 import { pause } from './http.js';
 import { traduireTitre } from './traduire.js';
+import { miseAJour } from './maj.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -76,6 +77,10 @@ async function main() {
     return;
   }
 
+  if (args.includes('--watch') && !args.includes('--sans-maj')) {
+    const changes = await miseAJour(journal);
+    if (changes) process.exit(42); // le lanceur relance avec le nouveau code
+  }
   if (args.includes('--watch')) {
     console.log(`Prix de Muse en boucle (${dryRun ? 'dry-run' : 'alertes actives'}). Ctrl+C pour arrêter.`);
     const prochain = Object.fromEntries(Object.keys(SOURCES).map((nom) => [nom, 0]));

@@ -12,9 +12,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if exist ".git" (
-  echo   Mise a jour depuis GitHub...
-  git pull --quiet 2>nul
-)
+:boucle
 node src\main.js --watch
+if errorlevel 42 goto boucle
 pause
