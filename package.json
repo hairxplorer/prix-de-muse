@@ -1,0 +1,16 @@
+{
+  "description": "Prix de Muse : détection d'erreurs de prix anti-bruit par scraping autonome (Amazon, Dealabs, Telegram, Shopify, enseignes), historique de prix maison, aucune API tierce.",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "prix-de-muse",
+  "private": true,
+  "scripts": {
+    "once": "node src/main.js --once --dry-run",
+    "sources": "node src/main.js --sources",
+    "test": "node --test",
+    "watch": "node src/main.js --watch"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}

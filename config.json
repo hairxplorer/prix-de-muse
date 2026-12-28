@@ -1,0 +1,365 @@
+{
+  "cadencesSecondes": {
+    "amazon": 900,
+    "enseignes": 1800,
+    "rss": 60,
+    "shopify": 1800,
+    "telegram": 60,
+    "surveillance": 900
+  },
+  "historique": {
+    "joursConservation": 90,
+    "relevesMaxParProduit": 200,
+    "relevesMinimum": 3
+  },
+  "marquesCherchees": [
+    "sony",
+    "technics",
+    "bowers",
+    "devialet",
+    "bose",
+    "sennheiser",
+    "apple",
+    "samsung",
+    "google pixel",
+    "lego",
+    "dyson",
+    "bosch",
+    "makita",
+    "dewalt",
+    "nintendo",
+    "playstation",
+    "xbox",
+    "garmin",
+    "kobo",
+    "kindle",
+    "xiaomi",
+    "nothing",
+    "anker",
+    "logitech",
+    "philips",
+    "miele",
+    "tineco",
+    "roborock"
+  ],
+  "motsCategoriesGonflees": [
+    "chaussure",
+    "sneaker",
+    "basket",
+    "robe",
+    "jean",
+    "t-shirt",
+    "tee-shirt",
+    "veste",
+    "manteau",
+    "pull",
+    "hotte",
+    "plaque de cuisson",
+    "jeu ps5",
+    "jeu ps4",
+    "jeu xbox",
+    "jeu switch",
+    "jeu vidéo",
+    "jeu video"
+  ],
+  "motsClesFavoris": [],
+  "motsExclus": [
+    "coque",
+    "cover",
+    "hülle",
+    "huelle",
+    "custodia",
+    "funda",
+    "carcasa",
+    "verre trempé",
+    "panzerglas",
+    "schutzfolie",
+    "pellicola",
+    "poster",
+    "ebook",
+    "e-book",
+    "kindle ausgabe",
+    "format kindle",
+    "audible",
+    "odr",
+    "cagnott",
+    "remboursement différé",
+    "séjour",
+    "vol aller",
+    "billet adulte",
+    "lokal",
+    "kaufland",
+    "flink",
+    "wolt",
+    "au mètre",
+    "par mètre",
+    "/mètre"
+  ],
+  "oubliHeures": 48,
+  "seuils": {
+    "boutique": 70,
+    "favori": 30,
+    "gainMinimumEuros": 25,
+    "gainUrgentEuros": 60,
+    "historique": 50,
+    "humain": 55,
+    "prixGonfles": 85,
+    "remiseForte": 70,
+    "remiseUrgente": 85,
+    "chuteRecente": 30
+  },
+  "sources": {
+    "amazon": {
+      "actif": true,
+      "delaiMaxSecondes": 8,
+      "delaiMinSecondes": 4,
+      "pages": [
+        {
+          "nom": "Offres du jour",
+          "chemin": "/gp/goldbox"
+        },
+        {
+          "nom": "Produits qui montent (actualisé chaque heure)",
+          "chemin": "/gp/movers-and-shakers"
+        },
+        {
+          "nom": "Nouveautés qui vendent (actualisé chaque heure)",
+          "chemin": "/gp/new-releases"
+        }
+      ],
+      "pays": [
+        "fr"
+      ],
+      "recherches": [
+        {
+          "motsCles": "lego"
+        },
+        {
+          "motsCles": "dyson"
+        }
+      ],
+      "warehouse": [
+        {
+          "motsCles": "lego"
+        },
+        {
+          "motsCles": "aspirateur robot"
+        },
+        {
+          "motsCles": "console"
+        },
+        {
+          "motsCles": "appareil photo"
+        },
+        {
+          "motsCles": "televiseur"
+        },
+        {
+          "motsCles": "pc portable"
+        },
+        {
+          "motsCles": "smartphone"
+        },
+        {
+          "motsCles": "casque"
+        },
+        {
+          "motsCles": "montre connectee"
+        },
+        {
+          "motsCles": "velo electrique"
+        },
+        {
+          "motsCles": "trottinette electrique"
+        },
+        {
+          "motsCles": "machine a cafe"
+        },
+        {
+          "motsCles": "airfryer"
+        },
+        {
+          "motsCles": "dyson"
+        },
+        {
+          "motsCles": "playstation"
+        },
+        {
+          "motsCles": "nintendo"
+        },
+        {
+          "motsCles": "iphone"
+        },
+        {
+          "motsCles": "samsung"
+        },
+        {
+          "motsCles": "tablette"
+        },
+        {
+          "motsCles": "enceinte"
+        }
+      ],
+      "categoriesParPassage": 6,
+      "categories": [
+        {
+          "nom": "High-Tech",
+          "rayon": "electronics"
+        },
+        {
+          "nom": "Informatique",
+          "rayon": "computers"
+        },
+        {
+          "nom": "Jeux vidéo",
+          "rayon": "videogames"
+        },
+        {
+          "nom": "Cuisine et maison",
+          "rayon": "kitchen"
+        },
+        {
+          "nom": "Bricolage",
+          "rayon": "diy"
+        },
+        {
+          "nom": "Sports et loisirs",
+          "rayon": "sports"
+        },
+        {
+          "nom": "Jouets et jeux",
+          "rayon": "toys"
+        },
+        {
+          "nom": "Beauté et parfums",
+          "rayon": "beauty"
+        },
+        {
+          "nom": "Auto et moto",
+          "rayon": "automotive"
+        },
+        {
+          "nom": "Jardin",
+          "rayon": "garden"
+        },
+        {
+          "nom": "Bureau",
+          "rayon": "office-products"
+        },
+        {
+          "nom": "Animalerie",
+          "rayon": "pet-supplies"
+        },
+        {
+          "nom": "Bébé et puériculture",
+          "rayon": "baby-products"
+        },
+        {
+          "nom": "Hygiène et santé",
+          "rayon": "hpc"
+        },
+        {
+          "nom": "Instruments de musique",
+          "rayon": "musical-instruments"
+        },
+        {
+          "nom": "Bagages",
+          "rayon": "luggage"
+        },
+        {
+          "nom": "Montres",
+          "rayon": "watches"
+        },
+        {
+          "nom": "Photo et vidéo",
+          "rayon": "electronics",
+          "motsCles": "appareil photo"
+        }
+      ],
+      "asinsSurveilles": [],
+      "warehouseParPassage": 6,
+      "autresVendeursParPassage": 12,
+      "autresVendeursPrixMin": 80
+    },
+    "enseignes": {
+      "actif": true,
+      "sites": []
+    },
+    "rss": {
+      "actif": true,
+      "flux": [
+        {
+          "nom": "Dealabs erreurs de prix",
+          "url": "https://www.dealabs.com/rss/groupe/erreur-de-prix",
+          "erreurSignalee": true,
+          "langue": "fr"
+        },
+        {
+          "nom": "Dealabs nouveautés",
+          "url": "https://www.dealabs.com/rss",
+          "erreurSignalee": false,
+          "langue": "fr"
+        },
+        {
+          "nom": "mydealz Preisfehler (Allemagne)",
+          "url": "https://www.mydealz.de/rss/gruppe/preisfehler",
+          "erreurSignalee": true,
+          "langue": "de"
+        },
+        {
+          "nom": "Chollometro (Espagne)",
+          "url": "https://www.chollometro.com/rss",
+          "erreurSignalee": false,
+          "langue": "es"
+        }
+      ]
+    },
+    "shopify": {
+      "actif": true,
+      "boutiques": [
+        {
+          "nom": "Nothing EU",
+          "url": "https://eu.nothing.tech"
+        },
+        {
+          "nom": "Anker EU",
+          "url": "https://eu.anker.com"
+        },
+        {
+          "nom": "Keychron FR",
+          "url": "https://www.keychron.fr"
+        }
+      ]
+    },
+    "telegram": {
+      "actif": true,
+      "canaux": [
+        "preisfehler_deals",
+        "promorat",
+        "erroridiprezzo",
+        "gangagato",
+        "prijsfout"
+      ]
+    },
+    "surveillance": {
+      "actif": true,
+      "fenetreHeures": 6,
+      "pagesMaxParPassage": 10,
+      "sites": [
+        {
+          "nom": "Nothing EU",
+          "sitemap": "https://eu.nothing.tech/sitemap.xml"
+        },
+        {
+          "nom": "Anker EU",
+          "sitemap": "https://eu.anker.com/sitemap.xml"
+        },
+        {
+          "nom": "Keychron FR",
+          "sitemap": "https://www.keychron.fr/sitemap.xml"
+        }
+      ]
+    }
+  },
+  "ageMaxHeuresHumain": 6
+}
