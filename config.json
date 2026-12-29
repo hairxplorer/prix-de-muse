@@ -1,6 +1,6 @@
 {
   "cadencesSecondes": {
-    "amazon": 900,
+    "amazon": 1800,
     "enseignes": 1800,
     "rss": 60,
     "shopify": 1800,
@@ -111,8 +111,8 @@
   "sources": {
     "amazon": {
       "actif": true,
-      "delaiMaxSecondes": 8,
-      "delaiMinSecondes": 4,
+      "delaiMaxSecondes": 35,
+      "delaiMinSecondes": 15,
       "pages": [
         {
           "nom": "Offres du jour",
@@ -128,7 +128,10 @@
         }
       ],
       "pays": [
-        "fr"
+        "fr",
+        "de",
+        "es",
+        "it"
       ],
       "recherches": [
         {
@@ -200,7 +203,7 @@
           "motsCles": "enceinte"
         }
       ],
-      "categoriesParPassage": 6,
+      "categoriesParPassage": 2,
       "categories": [
         {
           "nom": "High-Tech",
@@ -277,8 +280,8 @@
         }
       ],
       "asinsSurveilles": [],
-      "warehouseParPassage": 6,
-      "autresVendeursParPassage": 12,
+      "warehouseParPassage": 2,
+      "autresVendeursParPassage": 4,
       "autresVendeursPrixMin": 80
     },
     "enseignes": {

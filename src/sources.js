@@ -31,7 +31,7 @@ export function etatSources(config) {
 function pauseApresEchec(memoire, nom, erreur) {
   const refus = erreur instanceof Bloque || (erreur instanceof ErreurHttp && [403, 429, 503].includes(erreur.statut));
   const echecs = (memoire.etat[nom]?.echecs ?? 0) + 1;
-  const pauseMs = refus ? Math.min(24 * HEURE, HEURE * 2 ** (echecs - 1)) : HEURE;
+  const pauseMs = refus ? Math.min(2 * HEURE, HEURE * 2 ** (echecs - 1)) : HEURE;
   memoire.noterEchec(nom, pauseMs);
   return Math.round(pauseMs / HEURE);
 }
@@ -66,13 +66,13 @@ async function sourceAmazon(config, memoire, journal) {
       (_, i) => categories[(debut + i) % categories.length]);
     const tri = passage % 2 ? 'date-desc-rank' : 'price-asc-rank';
     const pages = [
-      ...reglages.pages.map((p) => ({ nom: p.nom, url: `${base}${p.chemin}` })),
+      ...(reglages.pages.length ? [reglages.pages[passage % reglages.pages.length]] : []).map((p) => ({ nom: p.nom, url: `${base}${p.chemin}` })),
       ...rotation.map((cat) => ({
         nom: `catégorie ${cat.nom} (${tri === 'date-desc-rank' ? 'dernières arrivées' : 'prix croissant'})`,
         url: `${base}/s?i=${encodeURIComponent(cat.rayon)}${cat.motsCles ? `&k=${encodeURIComponent(cat.motsCles)}` : ''}&s=${tri}`,
       })),
       // Recherche triée par prix croissant : les erreurs remontent en premier.
-      ...reglages.recherches.map((r) => ({
+      ...(pays === 'fr' ? reglages.recherches : []).map((r) => ({
         nom: `recherche « ${r.motsCles} »`,
         url: r.url ?? `${base}/s?k=${encodeURIComponent(r.motsCles)}&s=price-asc-rank`,
       })),
