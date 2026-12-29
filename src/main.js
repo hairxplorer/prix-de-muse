@@ -84,7 +84,16 @@ async function main() {
   if (args.includes('--watch')) {
     console.log(`Prix de Muse en boucle (${dryRun ? 'dry-run' : 'alertes actives'}). Ctrl+C pour arrêter.`);
     const prochain = Object.fromEntries(Object.keys(SOURCES).map((nom) => [nom, 0]));
+    // Mise à jour automatique en continu, comme Claude : toutes les
+    // 30 minutes le bot vérifie GitHub et se relance tout seul si le
+    // code a changé. Steven n'a jamais à le redémarrer à la main.
+    let prochaineMaj = Date.now() + 30 * 60 * 1000;
     for (;;) {
+      if (!args.includes('--sans-maj') && Date.now() >= prochaineMaj) {
+        prochaineMaj = Date.now() + 30 * 60 * 1000;
+        const changes = await miseAJour(journal);
+        if (changes) process.exit(42);
+      }
       const maintenant = Date.now();
       const dues = Object.keys(SOURCES).filter((nom) => config.sources[nom]?.actif && maintenant >= prochain[nom]);
       if (dues.length) {
