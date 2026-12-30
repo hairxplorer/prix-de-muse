@@ -419,6 +419,35 @@
           "prixMax": 250
         }
       ]
+    },
+    "pokemon": {
+      "actif": true,
+      "recherches": [
+        {
+          "terme": "pokemon etb",
+          "prixMax": 80
+        },
+        {
+          "terme": "pokemon display",
+          "prixMax": 150
+        },
+        {
+          "terme": "pokemon coffret",
+          "prixMax": 60
+        },
+        {
+          "terme": "carte pokemon psa",
+          "prixMax": 100
+        },
+        {
+          "terme": "pokemon 151",
+          "prixMax": 80
+        },
+        {
+          "terme": "pokemon evolution prismatique",
+          "prixMax": 80
+        }
+      ]
     }
   },
   "ageMaxHeuresHumain": 6,

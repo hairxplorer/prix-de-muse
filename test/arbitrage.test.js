@@ -42,3 +42,10 @@ test('rebuy-scan: sitemap et anomalies de rachat', () => {
   assert.equal(anomalieRachat(100, { bon: 60 }).type, 'rachat-eleve');
   assert.equal(anomalieRachat(100, { bon: 45 }), null);
 });
+
+import { prixConstate } from '../src/marketplaces.js';
+test('pokemon: prix constate = mediane des annonces reelles', () => {
+  const r = prixConstate([50, 60, 70, 80, 200].map((prix) => ({ prix })));
+  assert.equal(r.mediane, 70);
+  assert.equal(prixConstate([{ prix: 10 }]), null);
+});

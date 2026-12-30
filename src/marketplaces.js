@@ -53,3 +53,12 @@ export async function chercherVinted(terme, prixMax) {
   if (!r.ok) throw new Error(`Vinted ${r.status}`);
   return parserVinted(await r.json());
 }
+
+// Prix de revente constaté : médiane des annonces actives comparables,
+// jamais une estimation inventée. On garde les liens comme preuve.
+export function prixConstate(annonces) {
+  const prix = annonces.map((a) => a.prix).filter((p) => p > 0).sort((a, b) => a - b);
+  if (prix.length < 5) return null;
+  const mediane = prix[Math.floor(prix.length / 2)];
+  return { mediane, annonces: prix.length, plusBas: prix[0] };
+}
