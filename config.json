@@ -383,14 +383,6 @@
       "actif": true,
       "recherches": [
         {
-          "terme": "iphone 13",
-          "prixMax": 120
-        },
-        {
-          "terme": "iphone 14",
-          "prixMax": 180
-        },
-        {
           "terme": "ps5",
           "prixMax": 300
         },
@@ -421,10 +413,6 @@
         {
           "terme": "dyson v11",
           "prixMax": 150
-        },
-        {
-          "terme": "samsung galaxy s23",
-          "prixMax": 180
         },
         {
           "terme": "xbox series x",

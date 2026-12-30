@@ -34,3 +34,11 @@ test('marketplaces: parsers leboncoin et vinted', () => {
   const v = parserVinted({ items: [{ title: 'PS5 Slim', price: { amount: '290.00' }, url: 'https://vinted/x' }] });
   assert.equal(v[0].prix, 290); assert.equal(v[0].source, 'Vinted');
 });
+
+import { parserSitemap, anomalieRachat } from '../src/rebuy-scan.js';
+test('rebuy-scan: sitemap et anomalies de rachat', () => {
+  assert.deepEqual(parserSitemap('<loc>https://www.rebuy.fr/vendre/x_1</loc>'), ['https://www.rebuy.fr/vendre/x_1']);
+  assert.equal(anomalieRachat(100, { bon: 110 }).type, 'glitch');
+  assert.equal(anomalieRachat(100, { bon: 60 }).type, 'rachat-eleve');
+  assert.equal(anomalieRachat(100, { bon: 45 }), null);
+});

@@ -11,7 +11,7 @@ const BASE = 'https://raw.githubusercontent.com/hairxplorer/prix-de-muse/main/';
 const FICHIERS = [
   'config.json', 'package.json', 'LANCER LE SCAN.bat',
   'src/config.js', 'src/engine.js', 'src/history.js', 'src/http.js',
-  'src/main.js', 'src/maj.js', 'src/arbitrage.js', 'src/prixdefou.js', 'src/marketplaces.js', 'src/notify.js', 'src/parsers.js',
+  'src/main.js', 'src/maj.js', 'src/arbitrage.js', 'src/prixdefou.js', 'src/marketplaces.js', 'src/rebuy-scan.js', 'src/notify.js', 'src/parsers.js',
   'src/sitemap.js', 'src/sources.js', 'src/store.js', 'src/traduire.js',
 ];
 export async function miseAJour(journal = console.log) {
