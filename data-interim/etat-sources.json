@@ -1,0 +1,34 @@
+{
+ "sitemap:Nothing EU": {
+  "echecs": 0,
+  "vues": {
+   "https://checkout-eu.nothing.tech/es/products/ear-1": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/ear-1-community": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/ear-1-charging-case": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/ear-1-ear-tips-set": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/phone-1": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/phone-1-case": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/phone-1-screen-protector": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/ear-stick": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/ear-2": 1798665326000,
+   "https://checkout-eu.nothing.tech/es/products/nothing-product-0703-accidential-damage": 1798665326000
+  },
+  "pauseJusqua": 0
+ },
+ "sitemap:Anker EU": {
+  "echecs": 0,
+  "vues": {
+   "https://eu.anker.com/pl/products/a2637": 1798665393000,
+   "https://eu.anker.com/pl/products/a2331": 1798665393000,
+   "https://eu.anker.com/pl/products/a1645": 1798665393000,
+   "https://eu.anker.com/pl/products/a8377": 1798665393000,
+   "https://eu.anker.com/pl/products/a1643-maggo-6600mah-qi2-power-bank-magsafe-compatible": 1798665393000,
+   "https://eu.anker.com/pl/products/a1654-maggo-10000mah-qi2-power-bank-magsafe-compatible": 1798665393000,
+   "https://eu.anker.com/pl/products/a2557-maggo-qi2-wireless-charging-station-magsafe-compatible": 1798665393000,
+   "https://eu.anker.com/pl/products/a25m0-maggo-qi2-wireless-charging-pad-magsafe-compatible": 1798665393000,
+   "https://eu.anker.com/pl/products/a25m1-maggo-qi2-wireless-charging-station-magsafe-compatible": 1798665393000,
+   "https://eu.anker.com/pl/products/a25m3-maggo-qi2-wireless-charging-station-magsafe-compatible": 1798665393000
+  },
+  "pauseJusqua": 0
+ }
+}

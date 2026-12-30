@@ -28,6 +28,7 @@ export function chargerConfig(chemin = join(RACINE, 'config.json')) {
       fort: process.env.DISCORD_WEBHOOK_FORT || '',
       normal: process.env.DISCORD_WEBHOOK_NORMAL || '',
       favoris: process.env.DISCORD_WEBHOOK_FAVORIS || '',
+      cent: process.env.DISCORD_WEBHOOK_100 || '',
     },
   };
   return config;

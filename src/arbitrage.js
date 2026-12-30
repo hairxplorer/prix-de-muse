@@ -99,3 +99,22 @@ export function matriceDepuisPrixVente(prixVente, bareme = BAREME_RACHAT) {
   m.estimee = true;
   return m;
 }
+
+// Nettoie un titre d'offre pour la recherche Rebuy : enlève emojis,
+// prix et mentions parasites, et écarte ce que Rebuy ne rachète pas
+// (offres bancaires, cartes à collectionner, abonnements...).
+// Retourne null si l'offre ne vaut pas une vérification.
+const HORS_RACHAT = /souscription|compte bancaire|carte bancaire|abonnement|forfait|pokemon|pokémon|carte à collectionner|congelateur|congélateur|réfrigérateur|refrigerateur|lave-linge|lave-vaisselle|four encastrable|matelas|canapé|canape/i;
+export function nettoyerModele(titre) {
+  if (!titre || HORS_RACHAT.test(titre)) return null;
+  const propre = titre
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}️]/gu, ' ')
+    .replace(/\d+[.,]?\d*\s*€/g, ' ')
+    .replace(/\b(statt|au lieu de|statt|UVP|RRP)\b/gi, ' ')
+    .replace(/\+.*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60)
+    .trim();
+  return propre.length >= 8 ? propre : null;
+}

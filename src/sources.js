@@ -7,6 +7,7 @@ import { lireTexte, pause, pauseAleatoire, ErreurHttp, Bloque, estPageBloquee } 
 import { parserRss, parserTelegram, parserShopify, parserAmazon, parserOffresVendeursAmazon, parserEnseigne, robotsAutorise } from './parsers.js';
 import { parserSitemap, estIndexSitemap, urlsFraiches } from './sitemap.js';
 import { parserEasyCash } from './arbitrage.js';
+import { chercherLeboncoin, chercherVinted } from './marketplaces.js';
 
 const HEURE = 3_600_000;
 
@@ -309,7 +310,26 @@ async function sourceEasyCash(config, memoire, journal) {
   return offres;
 }
 
+async function sourceMarketplaces(config, memoire, journal) {
+  const recherches = config.sources.marketplaces.recherches ?? [];
+  const offres = [];
+  const passage = Math.floor(Date.now() / ((config.cadencesSecondes?.marketplaces ?? 1800) * 1000));
+  const lot = Array.from({length: Math.min(3, recherches.length)}, (_,i)=>recherches[(passage*3+i)%recherches.length]);
+  for (const { terme, prixMax } of lot) {
+    for (const [nom, chercher] of [['Leboncoin', chercherLeboncoin], ['Vinted', chercherVinted]]) {
+      try {
+        const trouvees = await chercher(terme, prixMax);
+        journal(`${nom} « ${terme} » ≤ ${prixMax} € : ${trouvees.length} annonces`);
+        offres.push(...trouvees);
+      } catch (e) { journal(`${nom} « ${terme} » : échec (${e.message})`); }
+      await pauseAleatoire(15, 30);
+    }
+  }
+  return offres;
+}
+
 export const SOURCES = {
+  marketplaces: sourceMarketplaces,
   easycash: sourceEasyCash,
   amazon: sourceAmazon,
   rss: sourceRss,

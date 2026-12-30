@@ -6,7 +6,8 @@
     "shopify": 1800,
     "telegram": 60,
     "surveillance": 900,
-    "easycash": 900
+    "easycash": 900,
+    "marketplaces": 1800
   },
   "historique": {
     "joursConservation": 90,
@@ -368,13 +369,67 @@
       "actif": true,
       "categories": [
         "consoles",
-        "smartphone",
-        "appareil-photo",
+        "telephonie",
+        "jeux-video",
+        "culture",
+        "maison",
+        "multimedia",
+        "informatique",
         "tablette",
-        "montre-connectee",
-        "casque-audio",
-        "ordinateur-portable",
-        "console-portable"
+        "retrogaming"
+      ]
+    },
+    "marketplaces": {
+      "actif": true,
+      "recherches": [
+        {
+          "terme": "iphone 13",
+          "prixMax": 120
+        },
+        {
+          "terme": "iphone 14",
+          "prixMax": 180
+        },
+        {
+          "terme": "ps5",
+          "prixMax": 300
+        },
+        {
+          "terme": "nintendo switch oled",
+          "prixMax": 130
+        },
+        {
+          "terme": "gopro hero",
+          "prixMax": 60
+        },
+        {
+          "terme": "macbook air m1",
+          "prixMax": 300
+        },
+        {
+          "terme": "airpods pro",
+          "prixMax": 70
+        },
+        {
+          "terme": "canon eos",
+          "prixMax": 200
+        },
+        {
+          "terme": "sony a6000",
+          "prixMax": 250
+        },
+        {
+          "terme": "dyson v11",
+          "prixMax": 150
+        },
+        {
+          "terme": "samsung galaxy s23",
+          "prixMax": 180
+        },
+        {
+          "terme": "xbox series x",
+          "prixMax": 250
+        }
       ]
     }
   },

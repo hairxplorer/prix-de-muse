@@ -26,3 +26,11 @@ test('prixdefou: extrait produit et prix d un embed', () => {
   assert.equal(o.prix, 49.99);
   assert.match(o.titre, /GoPro/);
 });
+
+import { parserLeboncoin, parserVinted } from '../src/marketplaces.js';
+test('marketplaces: parsers leboncoin et vinted', () => {
+  const lbc = parserLeboncoin({ ads: [{ subject: 'iPhone 13 128', price: [110], url: 'https://lbc/x', images: { urls: ['i'] } }] });
+  assert.equal(lbc[0].prix, 110); assert.equal(lbc[0].source, 'Leboncoin');
+  const v = parserVinted({ items: [{ title: 'PS5 Slim', price: { amount: '290.00' }, url: 'https://vinted/x' }] });
+  assert.equal(v[0].prix, 290); assert.equal(v[0].source, 'Vinted');
+});

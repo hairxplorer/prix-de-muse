@@ -9,7 +9,7 @@ import { Memoire } from './store.js';
 import { Historique, marquerVariantesIsolees } from './history.js';
 import { lireSources, etatSources, SOURCES } from './sources.js';
 import { formaterConsole, envoyerDiscord, choisirWebhooks, envoyerArbitrage } from './notify.js';
-import { prixRachatRebuy, evaluerArbitrage } from './arbitrage.js';
+import { prixRachatRebuy, evaluerArbitrage, nettoyerModele } from './arbitrage.js';
 import { capturerPrixDeFou } from './prixdefou.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pause } from './http.js';
@@ -78,16 +78,20 @@ async function passage(config, memoire, historique, noms) {
     }
     let cacheRebuy = {};
     try { cacheRebuy = JSON.parse(readFileSync('data/rebuy-cache.json', 'utf8')); } catch {}
-    const candidates = offres.filter((o) => o.prix >= 30 && o.titre && !memoire.dejaVue(o))
+    const candidates = offres.filter((o) => o.prix >= 30 && nettoyerModele(o.titre) && !memoire.dejaVue(o))
       .sort((a, b) => (b.avant ? b.avant - b.prix : b.prix) - (a.avant ? a.avant - a.prix : a.prix))
       .slice(0, config.arbitrage.verificationsParPassage ?? 15);
     for (const offre of candidates) {
       try {
-        const modele = offre.titre.replace(/\+.*$/, '').slice(0, 60);
+        const modele = nettoyerModele(offre.titre);
         const cleCache = modele.toLowerCase();
         let rachat = cacheRebuy[cleCache]?.t > Date.now() - 86400000 ? cacheRebuy[cleCache].r : null;
         if (!rachat) {
-          rachat = await prixRachatRebuy(modele, journal);
+          try { rachat = await prixRachatRebuy(modele, journal); }
+          catch (e) {
+            if (/429/.test(e.message)) { journal('Rebuy 429 : arrêt des vérifications ce passage pour protéger l\'IP'); break; }
+            throw e;
+          }
           cacheRebuy[cleCache] = { t: Date.now(), r: rachat };
           mkdirSync('data', { recursive: true });
           writeFileSync('data/rebuy-cache.json', JSON.stringify(cacheRebuy));
@@ -95,7 +99,7 @@ async function passage(config, memoire, historique, noms) {
         const arbitrage = rachat && evaluerArbitrage(offre, rachat.matrice, config.arbitrage);
         if (arbitrage) {
           console.log(`\n💯 ARBITRAGE +${arbitrage.benefice} € : ${offre.titre} à ${offre.prix} €, rebuy rachète ${arbitrage.rachat} €`);
-          const webhook = config.env.discordWebhooks?.urgent || config.env.discordWebhook;
+          const webhook = config.env.discordWebhooks?.cent || config.env.discordWebhooks?.urgent || config.env.discordWebhook;
           if (webhook) await envoyerArbitrage(webhook, offre, arbitrage, rachat.url);
           memoire.noter(offre);
         }
