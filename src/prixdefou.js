@@ -39,10 +39,28 @@ export async function salonsPrixDeFou(jeton, guild = GUILD_PRIXDEFOU) {
   return canaux.filter((c) => c.type === 0).map((c) => ({ id: c.id, nom: c.name }));
 }
 
+// Tous les serveurs de Steven : Prix De Fou VIP en entier, plus les
+// salons cartes/collectibles/Pokémon des autres (ErreurDePrix.fr,
+// Chute Libre, LE KLAN, Prix De Fou...). Demande du 2026-12-31.
+export async function salonsTousServeurs(jeton) {
+  const guilds = await apiDiscord('/users/@me/guilds', jeton);
+  const salons = [];
+  for (const g of guilds) {
+    let canaux;
+    try { canaux = await apiDiscord(`/guilds/${g.id}/channels`, jeton); } catch { continue; }
+    for (const c of canaux.filter((x) => x.type === 0)) {
+      const tout = g.id === GUILD_PRIXDEFOU;
+      const cartes = /pokemon|collectible|carte|tcg/i.test(c.name);
+      if (tout || cartes) salons.push({ id: c.id, nom: `${g.name}/${c.name}`, cartes });
+    }
+  }
+  return salons;
+}
+
 // Nouvelles alertes depuis les derniers ids vus, salon par salon.
 export async function capturerPrixDeFou(jeton, vus = {}, journal = () => {}) {
   const offres = [];
-  for (const salon of await salonsPrixDeFou(jeton)) {
+  for (const salon of await salonsTousServeurs(jeton)) {
     const apres = vus[salon.id] ? `&after=${vus[salon.id]}` : '';
     let messages;
     try { messages = await apiDiscord(`/channels/${salon.id}/messages?limit=20${apres}`, jeton); }
