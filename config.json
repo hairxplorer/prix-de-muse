@@ -446,6 +446,38 @@
         {
           "terme": "pokemon evolution prismatique",
           "prixMax": 80
+        },
+        {
+          "terme": "one piece card game",
+          "prixMax": 80
+        },
+        {
+          "terme": "lorcana",
+          "prixMax": 60
+        },
+        {
+          "terme": "magic the gathering display",
+          "prixMax": 120
+        },
+        {
+          "terme": "yu gi oh display",
+          "prixMax": 60
+        },
+        {
+          "terme": "lego collector",
+          "prixMax": 100
+        },
+        {
+          "terme": "figurine collector",
+          "prixMax": 60
+        },
+        {
+          "terme": "carte gradee psa",
+          "prixMax": 100
+        },
+        {
+          "terme": "dragon ball card",
+          "prixMax": 60
         }
       ]
     }

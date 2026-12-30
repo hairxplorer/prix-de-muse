@@ -50,7 +50,7 @@ export async function salonsTousServeurs(jeton) {
     try { canaux = await apiDiscord(`/guilds/${g.id}/channels`, jeton); } catch { continue; }
     for (const c of canaux.filter((x) => x.type === 0)) {
       const tout = g.id === GUILD_PRIXDEFOU;
-      const cartes = /pokemon|collectible|carte|tcg/i.test(c.name);
+      const cartes = /pokemon|collectible|carte|tcg|one.?piece|lorcana|magic|yu.?gi|lego|figurine/i.test(c.name);
       if (tout || cartes) salons.push({ id: c.id, nom: `${g.name}/${c.name}`, cartes });
     }
   }
