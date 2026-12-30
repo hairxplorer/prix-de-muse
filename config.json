@@ -5,7 +5,8 @@
     "rss": 60,
     "shopify": 1800,
     "telegram": 60,
-    "surveillance": 900
+    "surveillance": 900,
+    "easycash": 1800
   },
   "historique": {
     "joursConservation": 90,
@@ -362,7 +363,27 @@
           "sitemap": "https://www.keychron.fr/sitemap.xml"
         }
       ]
+    },
+    "easycash": {
+      "actif": true,
+      "categories": [
+        "consoles",
+        "smartphone",
+        "appareil-photo",
+        "tablette",
+        "montre-connectee",
+        "casque-audio",
+        "ordinateur-portable",
+        "console-portable"
+      ]
     }
   },
-  "ageMaxHeuresHumain": 6
+  "ageMaxHeuresHumain": 6,
+  "arbitrage": {
+    "actif": true,
+    "portEstime": 6,
+    "beneficeMin": 15,
+    "margeMin": 0.2,
+    "verificationsParPassage": 5
+  }
 }

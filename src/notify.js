@@ -66,3 +66,20 @@ export async function envoyerDiscord(webhook, resultat) {
   });
   if (!reponse.ok) throw new Error(`Discord a refusé l'envoi (HTTP ${reponse.status})`);
 }
+
+// Alerte arbitrage Rebuy : bénéfice net garanti par le rachat.
+export async function envoyerArbitrage(webhook, offre, arbitrage, lienRebuy) {
+  const corps = {
+    username: 'Prix de Muse',
+    content: `💯 **+${arbitrage.benefice.toFixed(2).replace('.', ',')} € net** · achat ${euros(offre.prix)} · rebuy rachète ${euros(arbitrage.rachat)} (bon état) · ${offre.titre} (${offre.source})`,
+    embeds: [{
+      title: offre.titre.slice(0, 250), url: offre.url, color: 0x00c853,
+      ...(offre.image ? { thumbnail: { url: offre.image } } : {}),
+      description: `💶 Reprise immédiate : **${euros(arbitrage.rachat)}** chez **rebuy** en bon état, soit **+${arbitrage.benefice.toFixed(2).replace('.', ',')} €** net de port estimé, sans chercher d'acheteur.\nMatrice : correct ${euros(arbitrage.matrice.correct)} · bon ${euros(arbitrage.matrice.bon)} · très bon ${euros(arbitrage.matrice.tresBon)} · comme neuf ${euros(arbitrage.matrice.commeNeuf)}.\n[Ouvrir l'offre](${offre.url}) · [Fiche rachat rebuy](${lienRebuy})`,
+      footer: { text: `${offre.source} · prix de rachat à revérifier avant d'acheter, il change souvent` },
+    }],
+  };
+  const reponse = await fetch(webhook, { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+  if (!reponse.ok) throw new Error(`Discord ${reponse.status}`);
+}

@@ -8,7 +8,8 @@ import { evaluer, trierParScore } from './engine.js';
 import { Memoire } from './store.js';
 import { Historique, marquerVariantesIsolees } from './history.js';
 import { lireSources, etatSources, SOURCES } from './sources.js';
-import { formaterConsole, envoyerDiscord, choisirWebhooks } from './notify.js';
+import { formaterConsole, envoyerDiscord, choisirWebhooks, envoyerArbitrage } from './notify.js';
+import { prixRachatRebuy, evaluerArbitrage } from './arbitrage.js';
 import { pause } from './http.js';
 import { traduireTitre } from './traduire.js';
 import { miseAJour } from './maj.js';
@@ -56,6 +57,27 @@ async function passage(config, memoire, historique, noms) {
     }
     // En dry-run on ne marque pas comme vue : tu peux relancer en vrai ensuite.
     if (!dryRun) memoire.noter(resultat.offre);
+  }
+  // Arbitrage Rebuy : pour les offres plausibles, prix de rachat garanti
+  // contre prix d'achat. Max quelques vérifications par passage, cache
+  // par la déduplication des alertes envoyées.
+  if (config.arbitrage?.actif && !dryRun) {
+    const candidates = offres.filter((o) => o.prix >= 30 && o.titre && !memoire.dejaVue(o))
+      .slice(0, config.arbitrage.verificationsParPassage ?? 5);
+    for (const offre of candidates) {
+      try {
+        const modele = offre.titre.replace(/\+.*$/, '').slice(0, 60);
+        const rachat = await prixRachatRebuy(modele, journal);
+        const arbitrage = rachat && evaluerArbitrage(offre, rachat.matrice, config.arbitrage);
+        if (arbitrage) {
+          console.log(`\n💯 ARBITRAGE +${arbitrage.benefice} € : ${offre.titre} à ${offre.prix} €, rebuy rachète ${arbitrage.rachat} €`);
+          const webhook = config.env.discordWebhooks?.urgent || config.env.discordWebhook;
+          if (webhook) await envoyerArbitrage(webhook, offre, arbitrage, rachat.url);
+          memoire.noter(offre);
+        }
+      } catch (e) { journal(`Arbitrage Rebuy : ${e.message}`); }
+      await pause(8000);
+    }
   }
   const releves = historique.noter(offres);
   console.log(`Historique maison : ${releves} relevés notés, ${historique.taille} produits suivis.`);

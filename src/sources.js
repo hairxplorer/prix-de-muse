@@ -6,6 +6,7 @@
 import { lireTexte, pause, pauseAleatoire, ErreurHttp, Bloque, estPageBloquee } from './http.js';
 import { parserRss, parserTelegram, parserShopify, parserAmazon, parserOffresVendeursAmazon, parserEnseigne, robotsAutorise } from './parsers.js';
 import { parserSitemap, estIndexSitemap, urlsFraiches } from './sitemap.js';
+import { parserEasyCash } from './arbitrage.js';
 
 const HEURE = 3_600_000;
 
@@ -290,7 +291,26 @@ async function sourceSurveillance(config, memoire, journal) {
   return offres;
 }
 
+async function sourceEasyCash(config, memoire, journal) {
+  const reglages = config.sources.easycash;
+  const offres = [];
+  const passage = Math.floor(Date.now() / ((config.cadencesSecondes?.easycash ?? 1800) * 1000));
+  const cats = reglages.categories ?? [];
+  const lot = Array.from({length: Math.min(3, cats.length)}, (_,i)=>cats[(passage*3+i)%cats.length]);
+  for (const cat of lot) {
+    try {
+      const html = await lireTexte(`https://bons-plans.easycash.fr/${cat}`);
+      const trouvees = parserEasyCash(html);
+      journal(`Easy Cash ${cat} : ${trouvees.length} produits lus`);
+      offres.push(...trouvees);
+    } catch (e) { journal(`Easy Cash ${cat} : échec (${e.message})`); }
+    await pauseAleatoire(5, 12);
+  }
+  return offres;
+}
+
 export const SOURCES = {
+  easycash: sourceEasyCash,
   amazon: sourceAmazon,
   rss: sourceRss,
   telegram: sourceTelegram,

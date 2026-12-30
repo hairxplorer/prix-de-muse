@@ -1,0 +1,88 @@
+// Arbitrage Rebuy : acheter moins cher que le prix de rachat garanti.
+// Rebuy n'affiche aucun prix dans ses listes ; la matrice de prix par
+// état est embarquée dans la page fiche (recalcul instantané dans le
+// questionnaire). On lit les montants embarqués, on trie, et on retient
+// l'état prudent (bon état), jamais « comme neuf ».
+// Bénéfice net = rachat prudent - prix d'achat - port estimé.
+// Si Rebuy déclasse l'état à l'inspection, retour gratuit : risque borné.
+import { lireTexte } from './http.js';
+
+const ETATS = ['correct', 'bon', 'tresBon', 'commeNeuf'];
+
+// Extrait les prix de rachat embarqués dans le HTML d'une fiche rebuy.
+// Cherche les montants en centimes dans le JSON embarqué (clés price/
+// amount/payout...) et les montants en euros affichés. Retourne la
+// matrice triée {correct, bon, tresBon, commeNeuf} ou null.
+export function parserMatriceRachat(html) {
+  const montants = new Set();
+  const reCentimes = /"(?:price|amount|payout|offerPrice|buybackPrice|value)"\s*:\s*(\d{3,7})\b/g;
+  for (const m of html.matchAll(reCentimes)) {
+    const v = Number(m[1]) / 100;
+    if (v >= 5 && v <= 5000) montants.add(Math.round(v * 100) / 100);
+  }
+  const reEuros = /(\d{1,4})[.,](\d{2})\s*€/g;
+  for (const m of html.matchAll(reEuros)) {
+    const v = Number(`${m[1]}.${m[2]}`);
+    if (v >= 5 && v <= 5000) montants.add(v);
+  }
+  // La matrice d'état : 4 prix croissants proches (correct -> comme neuf,
+  // écart total rarement > 2x). On cherche le meilleur quadruplet.
+  const tries = [...montants].sort((a, b) => a - b);
+  let meilleur = null;
+  for (let i = 0; i + 3 < tries.length; i++) {
+    const q = tries.slice(i, i + 4);
+    if (q[3] / q[0] <= 2.2 && q[1] > q[0] && q[2] > q[1] && q[3] > q[2] && (!meilleur || q[3]/q[0] < meilleur[3]/meilleur[0])) meilleur = q;
+  }
+  if (!meilleur) return null;
+  return Object.fromEntries(ETATS.map((e, i) => [e, meilleur[i]]));
+}
+
+// Liens produits d'une page recherche/catégorie rebuy /vendre.
+export function parserLiensRebuy(html) {
+  const liens = new Set();
+  for (const m of html.matchAll(/href="(\/vendre\/[a-z0-9-]+\/[a-z0-9-]+_\d+)"/g)) liens.add(m[1]);
+  for (const m of html.matchAll(/"(\/vendre\/[a-z0-9-]+\/[a-z0-9-]+_\d+)"/g)) liens.add(m[1]);
+  return [...liens];
+}
+
+export function evaluerArbitrage(offre, matrice, { portEstime = 6, beneficeMin = 15, margeMin = 0.2 } = {}) {
+  if (!matrice) return null;
+  const rachat = matrice.bon; // état prudent
+  const benefice = rachat - offre.prix - portEstime;
+  if (benefice < beneficeMin || benefice / offre.prix < margeMin) return null;
+  return { rachat, benefice: Math.round(benefice * 100) / 100, matrice };
+}
+
+// Cherche le modèle sur rebuy, ouvre la première fiche plausible,
+// retourne {url, matrice} ou null. Cache 24 h côté appelant.
+export async function prixRachatRebuy(modele, journal = () => {}) {
+  const recherche = `https://www.rebuy.fr/vendre/rechercher?query=${encodeURIComponent(modele)}`;
+  const html = await lireTexte(recherche);
+  const liens = parserLiensRebuy(html);
+  if (!liens.length) { journal(`Rebuy : aucun produit pour « ${modele} »`); return null; }
+  const url = `https://www.rebuy.fr${liens[0]}`;
+  const fiche = await lireTexte(url);
+  const matrice = parserMatriceRachat(fiche);
+  if (!matrice) journal(`Rebuy : matrice illisible sur ${url}`);
+  return matrice ? { url, matrice } : null;
+}
+
+// Easy Cash bons-plans : produits d'occasion à prix cassé, la source
+// qui a donné le Lumix FZ2000 à 119,99 € racheté 254,43 € par Rebuy.
+export function parserEasyCash(html) {
+  const liens = new Map();
+  for (const m of html.matchAll(/href="(https:\/\/bons-plans\.easycash\.fr\/[a-z0-9-]+\/[a-z0-9-]+-(\d{9}))"/g)) {
+    if (!liens.has(m[2])) liens.set(m[2], m[1]);
+  }
+  const offres = [];
+  const vus = new Set();
+  const re = /"name":"([^"]+)","id":"(\d{9})","brand":"([^"]*)","price":"([0-9.]+)"/g;
+  for (const m of html.matchAll(re)) {
+    const [, nom, id, , prix] = m;
+    if (vus.has(id) || !liens.has(id)) continue;
+    vus.add(id);
+    offres.push({ titre: nom.replace(/\\u([0-9a-f]{4})/gi, (_, c) => String.fromCharCode(parseInt(c, 16))),
+      prix: Number(prix), url: liens.get(id), source: 'Easy Cash bons-plans' });
+  }
+  return offres;
+}
