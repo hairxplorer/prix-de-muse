@@ -18,3 +18,11 @@ test('arbitrage gagnant net de port', () => {
   assert.equal(evaluerArbitrage({ prix: 65 },
     { correct: 56.89, bon: 72.51, tresBon: 89.04, commeNeuf: 93.63 }), null);
 });
+
+import { parserMessagePrixDeFou } from '../src/prixdefou.js';
+test('prixdefou: extrait produit et prix d un embed', () => {
+  const o = parserMessagePrixDeFou({ id: '1', timestamp: '2026-12-30T20:00:00Z',
+    content: '<@&123>', embeds: [{ title: 'GoPro Hero noir', description: '49,99 € au lieu de 149 €', url: 'https://amazon.fr/x' }] });
+  assert.equal(o.prix, 49.99);
+  assert.match(o.titre, /GoPro/);
+});

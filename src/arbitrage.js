@@ -86,3 +86,16 @@ export function parserEasyCash(html) {
   }
   return offres;
 }
+
+// Barème de marge Rebuy (idée de Steven, 2026-12-30) : le rachat par état
+// est un pourcentage du prix de vente Rebuy. Calibré sur GoPro Hero
+// (vente 149 € : correct 38,2 %, bon 48,7 %, très bon 59,8 %, comme neuf
+// 62,8 %). Estimation marquée comme telle ; à recalibrer par catégorie.
+export const BAREME_RACHAT = { correct: 0.29, bon: 0.41, tresBon: 0.46, commeNeuf: 0.51 }; // plancher observé 2026-12-30 (PS5), photo/téléphone plus hauts : estimation prudente
+export function matriceDepuisPrixVente(prixVente, bareme = BAREME_RACHAT) {
+  if (!(prixVente > 0)) return null;
+  const m = {};
+  for (const [etat, ratio] of Object.entries(bareme)) m[etat] = Math.round(prixVente * ratio * 100) / 100;
+  m.estimee = true;
+  return m;
+}

@@ -21,6 +21,7 @@ export function chargerConfig(chemin = join(RACINE, 'config.json')) {
   const config = JSON.parse(readFileSync(chemin, 'utf8'));
   config.env = {
     discordWebhook: process.env.DISCORD_WEBHOOK_URL || '',
+    discordJetonPrixDeFou: process.env.DISCORD_JETON_PRIXDEFOU || '',
     // Un webhook par salon, tri par pourcentage de remise.
     discordWebhooks: {
       urgent: process.env.DISCORD_WEBHOOK_URGENT || '',

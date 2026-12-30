@@ -10,6 +10,8 @@ import { Historique, marquerVariantesIsolees } from './history.js';
 import { lireSources, etatSources, SOURCES } from './sources.js';
 import { formaterConsole, envoyerDiscord, choisirWebhooks, envoyerArbitrage } from './notify.js';
 import { prixRachatRebuy, evaluerArbitrage } from './arbitrage.js';
+import { capturerPrixDeFou } from './prixdefou.js';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pause } from './http.js';
 import { traduireTitre } from './traduire.js';
 import { miseAJour } from './maj.js';
@@ -62,6 +64,18 @@ async function passage(config, memoire, historique, noms) {
   // contre prix d'achat. Max quelques vérifications par passage, cache
   // par la déduplication des alertes envoyées.
   if (config.arbitrage?.actif && !dryRun) {
+    // Capture Prix De Fou VIP : leurs alertes entrent dans le même
+    // croisement Rebuy que nos sources. Jeton dans .env uniquement.
+    if (config.env.discordJetonPrixDeFou) {
+      try {
+        mkdirSync('data', { recursive: true });
+        let vus = {};
+        try { vus = JSON.parse(readFileSync('data/prixdefou-vus.json', 'utf8')); } catch {}
+        const capture = await capturerPrixDeFou(config.env.discordJetonPrixDeFou, vus, journal);
+        writeFileSync('data/prixdefou-vus.json', JSON.stringify(capture.vus));
+        if (capture.offres.length) { journal(`PrixDeFou : ${capture.offres.length} alertes capturées`); offres.push(...capture.offres); }
+      } catch (e) { journal(`PrixDeFou : ${e.message}`); }
+    }
     const candidates = offres.filter((o) => o.prix >= 30 && o.titre && !memoire.dejaVue(o))
       .slice(0, config.arbitrage.verificationsParPassage ?? 5);
     for (const offre of candidates) {
