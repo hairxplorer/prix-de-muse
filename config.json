@@ -6,7 +6,7 @@
     "shopify": 1800,
     "telegram": 60,
     "surveillance": 900,
-    "easycash": 1800
+    "easycash": 900
   },
   "historique": {
     "joursConservation": 90,
@@ -384,6 +384,6 @@
     "portEstime": 6,
     "beneficeMin": 15,
     "margeMin": 0.2,
-    "verificationsParPassage": 5
+    "verificationsParPassage": 15
   }
 }

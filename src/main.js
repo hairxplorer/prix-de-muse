@@ -76,12 +76,22 @@ async function passage(config, memoire, historique, noms) {
         if (capture.offres.length) { journal(`PrixDeFou : ${capture.offres.length} alertes capturées`); offres.push(...capture.offres); }
       } catch (e) { journal(`PrixDeFou : ${e.message}`); }
     }
+    let cacheRebuy = {};
+    try { cacheRebuy = JSON.parse(readFileSync('data/rebuy-cache.json', 'utf8')); } catch {}
     const candidates = offres.filter((o) => o.prix >= 30 && o.titre && !memoire.dejaVue(o))
-      .slice(0, config.arbitrage.verificationsParPassage ?? 5);
+      .sort((a, b) => (b.avant ? b.avant - b.prix : b.prix) - (a.avant ? a.avant - a.prix : a.prix))
+      .slice(0, config.arbitrage.verificationsParPassage ?? 15);
     for (const offre of candidates) {
       try {
         const modele = offre.titre.replace(/\+.*$/, '').slice(0, 60);
-        const rachat = await prixRachatRebuy(modele, journal);
+        const cleCache = modele.toLowerCase();
+        let rachat = cacheRebuy[cleCache]?.t > Date.now() - 86400000 ? cacheRebuy[cleCache].r : null;
+        if (!rachat) {
+          rachat = await prixRachatRebuy(modele, journal);
+          cacheRebuy[cleCache] = { t: Date.now(), r: rachat };
+          mkdirSync('data', { recursive: true });
+          writeFileSync('data/rebuy-cache.json', JSON.stringify(cacheRebuy));
+        }
         const arbitrage = rachat && evaluerArbitrage(offre, rachat.matrice, config.arbitrage);
         if (arbitrage) {
           console.log(`\n💯 ARBITRAGE +${arbitrage.benefice} € : ${offre.titre} à ${offre.prix} €, rebuy rachète ${arbitrage.rachat} €`);
