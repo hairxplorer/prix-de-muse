@@ -16,6 +16,7 @@ import { pause } from './http.js';
 import { traduireTitre } from './traduire.js';
 import { miseAJour } from './maj.js';
 import { verifierFiche } from './verifier.js';
+import { scanRebuy } from './rebuy-scan.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -110,6 +111,14 @@ async function passage(config, memoire, historique, noms) {
         }
       } catch (e) { journal(`Arbitrage Rebuy : ${e.message}`); }
       await pause(8000);
+    }
+  }
+  if (config.arbitrage?.actif && !dryRun) {
+    const anomalies = await scanRebuy(journal);
+    for (const a of anomalies) {
+      journal('Rebuy anomalie ' + a.type + ' : ' + a.titre + ' rachat bon ' + a.matrice.bon + ' EUR vs vente ' + a.prixVente + ' EUR');
+      const webhook = config.env.discordWebhooks?.arbitrage || config.env.discordWebhook;
+      if (webhook) await fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'Prix de Muse', content: 'Rachat Rebuy anormalement cher : ' + a.titre + ' — Rebuy paie ' + a.matrice.bon + ' EUR en bon etat (correct ' + a.matrice.correct + ' EUR, tres bon ' + a.matrice.tresBon + ' EUR), vente ' + a.prixVente + ' EUR. Cherche-le sur Leboncoin/Vinted/Easy Cash sous ' + Math.round(a.matrice.bon * 0.7) + ' EUR. ' + a.url }) }).catch(() => {});
     }
   }
   const releves = historique.noter(offres);
