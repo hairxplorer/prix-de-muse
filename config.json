@@ -417,6 +417,22 @@
         {
           "terme": "xbox series x",
           "prixMax": 250
+        },
+        {
+          "terme": "panasonic fz2000",
+          "prixMax": 200
+        },
+        {
+          "terme": "sony rx100",
+          "prixMax": 250
+        },
+        {
+          "terme": "canon g7x",
+          "prixMax": 250
+        },
+        {
+          "terme": "fujifilm x100",
+          "prixMax": 400
         }
       ]
     },
