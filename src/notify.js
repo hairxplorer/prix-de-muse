@@ -38,6 +38,26 @@ export function choisirWebhooks(env, resultat) {
   return cibles;
 }
 
+
+// Analyse maison ajoutée à chaque alerte (demande Steven 2026-12-31 :
+// pas de simple relais Dealabs). Verdict + revente potentielle estimée
+// à 60 % du prix de référence, étiquetée estimation.
+export function analyser(resultat) {
+  const { offre, remise, gain, preuve } = resultat;
+  const revente = offre.avant * 0.6;
+  const marge = revente - offre.prix;
+  const points = [];
+  if (offre.chuteRecente) points.push(`chute récente prouvée : ${euros(offre.dernierPrix)} au dernier relevé`);
+  if (offre.historique) points.push(`historique maison : médiane ${euros(offre.historique.mediane)} sur ${offre.historique.releves} relevés`);
+  if (offre.varianteIsolee) points.push('variante isolée, ses sœurs sont plus chères : possible erreur');
+  if (offre.vendeurTiers) points.push('vendeur tiers : risque annulation/contrefaçon, prudence');
+  if (preuve <= 1) points.push('preuve faible : prix barré non confirmé par historique');
+  const verdict = preuve >= 3 && marge > 20 ? '🟢 À prendre vite'
+    : preuve >= 2 && marge > 0 ? '🟡 Intéressant si tu en as l\'usage ou la revente'
+    : '🔴 À vérifier, pas une affaire prouvée';
+  return `${verdict}\nRevente potentielle estimée ~${euros(revente)} (60 % du prix de référence, estimation) soit ~${euros(marge)} de marge brute avant frais.${points.length ? '\n' + points.map(p => '• ' + p).join('\n') : ''}`;
+}
+
 export async function envoyerDiscord(webhook, resultat) {
   const { offre, remise, gain, niveau, preuve } = resultat;
   const corps = {
@@ -46,6 +66,7 @@ export async function envoyerDiscord(webhook, resultat) {
       title: offre.titre.slice(0, 250),
       url: offre.url,
       color: COULEURS[niveau],
+      description: analyser(resultat),
       fields: [
         { name: 'Prix', value: euros(offre.prix), inline: true },
         { name: 'Avant', value: euros(offre.avant), inline: true },
