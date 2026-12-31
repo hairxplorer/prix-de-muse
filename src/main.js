@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pause } from './http.js';
 import { traduireTitre } from './traduire.js';
 import { miseAJour } from './maj.js';
+import { verifierFiche } from './verifier.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -46,6 +47,9 @@ async function passage(config, memoire, historique, noms) {
       resultat.offre.titreOriginal = resultat.offre.titre;
       resultat.offre.titre = await traduireTitre(resultat.offre.titre, resultat.offre.langue);
     }
+    const verif = await verifierFiche(resultat.offre);
+    resultat.offre.verification = verif.note;
+    if (!verif.ok) { console.log(`  écartée après vérification fiche : ${verif.note}`); if (!dryRun) memoire.noter(resultat.offre); continue; }
     console.log(`\n${formaterConsole(resultat)}`);
     const cibles = dryRun ? [] : choisirWebhooks(config.env, resultat);
     for (const webhook of cibles) {

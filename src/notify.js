@@ -52,6 +52,7 @@ export function analyser(resultat) {
   if (offre.varianteIsolee) points.push('variante isolée, ses sœurs sont plus chères : possible erreur');
   if (offre.vendeurTiers) points.push('vendeur tiers : risque annulation/contrefaçon, prudence');
   if (preuve <= 1) points.push('preuve faible : prix barré non confirmé par historique');
+  if (offre.verification) points.push(offre.verification);
   const verdict = preuve >= 3 && marge > 20 ? '🟢 À prendre vite'
     : preuve >= 2 && marge > 0 ? '🟡 Intéressant si tu en as l\'usage ou la revente'
     : '🔴 À vérifier, pas une affaire prouvée';
