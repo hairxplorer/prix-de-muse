@@ -91,7 +91,26 @@ export function parserEasyCash(html) {
 // est un pourcentage du prix de vente Rebuy. Calibré sur GoPro Hero
 // (vente 149 € : correct 38,2 %, bon 48,7 %, très bon 59,8 %, comme neuf
 // 62,8 %). Estimation marquée comme telle ; à recalibrer par catégorie.
-export const BAREME_RACHAT = { correct: 0.29, bon: 0.41, tresBon: 0.46, commeNeuf: 0.51 }; // plancher observé 2026-12-30 (PS5), photo/téléphone plus hauts : estimation prudente
+// Barème vérifié sur 15 produits le 2026-12-31 : PAS universel, par catégorie.
+// Médianes bon état : photo/Apple/tablette 55-61 %, téléphones 42-61 %,
+// consoles 41 %, audio 23-31 %. Plancher prudent = consoles.
+export const BAREME_RACHAT = { correct: 0.29, bon: 0.41, tresBon: 0.46, commeNeuf: 0.51 };
+export const BAREMES_CATEGORIE = {
+  photo: { correct: 0.44, bon: 0.58, tresBon: 0.68, commeNeuf: 0.74 },
+  apple: { correct: 0.44, bon: 0.55, tresBon: 0.62, commeNeuf: 0.65 },
+  telephone: { correct: 0.31, bon: 0.44, tresBon: 0.58, commeNeuf: 0.60 },
+  console: { correct: 0.29, bon: 0.41, tresBon: 0.46, commeNeuf: 0.51 },
+  audio: { correct: 0.21, bon: 0.27, tresBon: 0.32, commeNeuf: 0.34 },
+};
+export function baremePour(titre) {
+  const t = String(titre ?? '').toLowerCase();
+  if (/canon|nikon|sony a|fujifilm|panasonic|gopro|eos|lumix|rx100/.test(t)) return BAREMES_CATEGORIE.photo;
+  if (/iphone|ipad|macbook|apple watch/.test(t)) return BAREMES_CATEGORIE.apple;
+  if (/galaxy|pixel|xiaomi|smartphone/.test(t)) return BAREMES_CATEGORIE.telephone;
+  if (/ps5|playstation|xbox|nintendo|switch/.test(t)) return BAREMES_CATEGORIE.console;
+  if (/airpods|casque|ecouteur|wh-1000|enceinte/.test(t)) return BAREMES_CATEGORIE.audio;
+  return BAREME_RACHAT;
+}
 export function matriceDepuisPrixVente(prixVente, bareme = BAREME_RACHAT) {
   if (!(prixVente > 0)) return null;
   const m = {};

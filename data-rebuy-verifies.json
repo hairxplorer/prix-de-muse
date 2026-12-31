@@ -1,0 +1,122 @@
+[
+ {
+  "produit": "GoPro Hero",
+  "vente": 149,
+  "correct": 56.89,
+  "bon": 72.51,
+  "tresBon": 89.04,
+  "commeNeuf": 93.63
+ },
+ {
+  "produit": "Panasonic FZ2000",
+  "vente": 692.99,
+  "correct": 254.43,
+  "bon": 334.93,
+  "tresBon": 395.31,
+  "commeNeuf": 427.51
+ },
+ {
+  "produit": "iPhone 13 128",
+  "vente": 304.99,
+  "correct": 95.67,
+  "bon": 133.5,
+  "tresBon": 176.74,
+  "commeNeuf": 183.95
+ },
+ {
+  "produit": "PS5 Slim 1To",
+  "vente": 830.99,
+  "correct": 244.99,
+  "bon": 342.26,
+  "tresBon": 381.16,
+  "commeNeuf": 420.07
+ },
+ {
+  "produit": "iPhone 14 128",
+  "vente": 388.99,
+  "correct": 115.65,
+  "bon": 164.9,
+  "tresBon": 225.87,
+  "commeNeuf": 235.25
+ },
+ {
+  "produit": "Galaxy S23",
+  "vente": 257.99,
+  "correct": 106.49,
+  "bon": 158.25,
+  "tresBon": 183.17,
+  "commeNeuf": 192.76
+ },
+ {
+  "produit": "Switch OLED",
+  "vente": 243.99,
+  "correct": 70.71,
+  "bon": 100.66,
+  "tresBon": 109.54,
+  "commeNeuf": 118.41
+ },
+ {
+  "produit": "Xbox Series X",
+  "vente": 890.99,
+  "correct": 259.58,
+  "bon": 362.01,
+  "tresBon": 402.98,
+  "commeNeuf": 443.95
+ },
+ {
+  "produit": "Apple Watch S9",
+  "vente": 172.99,
+  "correct": 75.33,
+  "bon": 75.33,
+  "tresBon": 101.96,
+  "commeNeuf": 111.54
+ },
+ {
+  "produit": "AirPods Pro 2",
+  "vente": 164.99,
+  "correct": 34.65,
+  "bon": 50.76,
+  "tresBon": 57.32,
+  "commeNeuf": 60.9
+ },
+ {
+  "produit": "Sony WH-1000XM5",
+  "vente": 194.99,
+  "correct": null,
+  "bon": 45.43,
+  "tresBon": 54.16,
+  "commeNeuf": 61.15
+ },
+ {
+  "produit": "GoPro Hero 12",
+  "vente": 205.99,
+  "correct": 99.52,
+  "bon": 126.09,
+  "tresBon": 154.21,
+  "commeNeuf": 162.02
+ },
+ {
+  "produit": "Canon EOS R50",
+  "vente": 517.99,
+  "correct": 227.18,
+  "bon": 299.34,
+  "tresBon": 353.46,
+  "commeNeuf": 382.32
+ },
+ {
+  "produit": "MacBook Air M2",
+  "vente": 702.99,
+  "correct": 389.18,
+  "bon": 389.18,
+  "tresBon": 491.3,
+  "commeNeuf": 532.15
+ },
+ {
+  "produit": "iPad 10",
+  "vente": 407.99,
+  "correct": 206.62,
+  "bon": 227.5,
+  "tresBon": 253.6,
+  "commeNeuf": 264.04
+ }
+]
