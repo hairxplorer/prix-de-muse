@@ -66,7 +66,8 @@ async function passage(config, memoire, historique, noms) {
   if (config.arbitrage?.actif && !dryRun) {
     // Capture Prix De Fou VIP : leurs alertes entrent dans le même
     // croisement Rebuy que nos sources. Jeton dans .env uniquement.
-    if (config.env.discordJetonPrixDeFou) {
+    if (config.env.discordJetonPrixDeFou === 'COLLE_TA_CLE_ICI') journal('PrixDeFou : cle absente, colle-la dans .env a la place de COLLE_TA_CLE_ICI');
+    else if (config.env.discordJetonPrixDeFou) {
       try {
         mkdirSync('data', { recursive: true });
         let vus = {};
