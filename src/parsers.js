@@ -31,7 +31,7 @@ export function prixDepuisTexte(texte) {
   const propre = sansHtml(texte);
   const avantMatch = propre.match(/(?:au lieu de|statt|antes(?:\s+de)?|invece di|in plaats van|PVP|UVP)\s*:?\s*(\d[\d .]*(?:[.,]\d{1,2})?)\s*€/i);
   const avant = avantMatch ? montantsEuros(`${avantMatch[1]} €`)[0] ?? null : null;
-  const reducMatch = propre.match(/(\d[\d .]*(?:[.,]\d{1,2})?)\s*€\s*(?:de\s+)?(?:descuento|reducción|rabatt|remise|réduction|sconto|korting)/i) || propre.match(/(?:ahorra|économise|spare|risparmia|bespaar)\s*:?\s*(\d[\d .]*(?:[.,]\d{1,2})?)\s*€/i);
+  const reducMatch = propre.match(/(\d[\d .]*(?:[.,]\d{1,2})?)\s*€\s*(?:de\s+)?(?:descuento|reducción|rabatt|remise|réduction|sconto|korting|de code|avec le code|code promo)/i) || propre.match(/(?:ahorra|économise|spare|risparmia|bespaar|code|coupon|bon de)\s*:?\s*(\d[\d .]*(?:[.,]\d{1,2})?)\s*€/i);
   const reduction = reducMatch ? montantsEuros(`${reducMatch[1]} €`)[0] ?? null : null;
   const tous = montantsEuros(propre).filter((m) => m !== avant && m !== reduction);
   let prix = tous.length ? Math.min(...tous) : null;
