@@ -6,9 +6,10 @@
 // centimes par état), jamais l'heuristique quadruplet quand le JSON
 // exact est là. Aucun endpoint /api (Disallow robots.txt), aucune
 // recherche /vendre/rechercher (Disallow aussi).
-// Tourne sur le PC de Steven, en tâche de fond du mode --watch :
-// résumable (état persisté après chaque fiche), dédup, cadence douce
-// avec jitter, backoff long sur 403/429 pour protéger son IP.
+// Tourne en tâche de fond du mode --watch sur le PC, ou en autonome
+// sur GitHub Actions (mode --actions, demande Steven 2027-01-01 :
+// sans son PC, sans Discord) : résumable (état persisté après chaque
+// fiche), dédup, cadence douce avec jitter, backoff long sur 403/429.
 // Sorties : data/rebuy-inventaire.json (compte exact par catégorie),
 // data/rebuy-rachats.json + .csv (une ligne par variante rachetable).
 import { gunzipSync } from 'node:zlib';
@@ -251,11 +252,16 @@ export function lignesDepuisFiche(html, url, luLe = new Date().toISOString()) {
 // Scan résumable : file = URLs inventaire + fiches découvertes, état
 // persisté après chaque fiche (curseur = ensemble des URLs faites).
 // maxFiches borne un passage ; bloque (403/429) -> backoff persisté.
-export async function scanRebuyComplet(journal = () => {}, { maxFiches = Infinity, pauseMs = () => 4000 + Math.random() * 3000, onAnomalie = null } = {}) {
+export const budgetDepasse = (debut, dureeMaxMs, maintenant = Date.now()) =>
+  Number.isFinite(dureeMaxMs) && maintenant - debut >= dureeMaxMs;
+
+export async function scanRebuyComplet(journal = () => {}, { maxFiches = Infinity, dureeMaxMs = Infinity, pauseMs = () => 4000 + Math.random() * 3000, onAnomalie = null } = {}) {
+  const debut = Date.now();
   const etat = lireJson(F_ETAT, { faites: {}, echecs: {}, bloqueJusqua: 0, backoffMs: 30 * 60 * 1000, anomaliesVues: {} });
   if (Date.now() < etat.bloqueJusqua) {
     journal(`Rebuy full scan en pause anti-blocage jusqu'à ${new Date(etat.bloqueJusqua).toLocaleTimeString('fr-FR')}`);
-    return { bloque: true };
+    const file = lireJson(F_URLS, []);
+    return { bloque: true, faites: Object.keys(etat.faites ?? {}).length, total: file?.length ?? 0, lignes: (lireJson(F_RACHATS, []) ?? []).length };
   }
   let file = lireJson(F_URLS, null);
   if (!file?.length) file = (await inventaireRebuy(journal)).urls;
@@ -267,7 +273,7 @@ export async function scanRebuyComplet(journal = () => {}, { maxFiches = Infinit
 
   let lues = 0;
   for (const url of file) {
-    if (lues >= maxFiches) break;
+    if (lues >= maxFiches || budgetDepasse(debut, dureeMaxMs)) break;
     if (etat.faites[url]) continue;
     try {
       const html = (await telecharger(url)).toString('utf8');
@@ -307,6 +313,44 @@ export async function scanRebuyComplet(journal = () => {}, { maxFiches = Infinit
   return { faites, total: file.length, lignes: catalogue.length, termine: faites >= file.length };
 }
 
+// Passage autonome borné (GitHub Actions) : inventaire si absent ou
+// vieux de > 7 jours, puis scan jusqu'à maxFiches ou dureeMaxMs,
+// état/catalogue persistés pour le run suivant. Un 403/429 pendant
+// l'inventaire pose le même backoff persisté que pendant le scan :
+// le run suivant reprend après la pause, sans forcer.
+export async function passageAutonomeRebuy(journal = () => {}, { maxFiches = 700, dureeMaxMs = 95 * 60 * 1000 } = {}) {
+  const debut = Date.now();
+  const etat = lireJson(F_ETAT, null);
+  if (etat && Date.now() < etat.bloqueJusqua) {
+    journal(`Rebuy full scan en pause anti-blocage jusqu'à ${new Date(etat.bloqueJusqua).toISOString()}`);
+    const file = lireJson(F_URLS, []);
+    return { bloque: true, faites: Object.keys(etat.faites ?? {}).length, total: file?.length ?? 0, lignes: (lireJson(F_RACHATS, []) ?? []).length };
+  }
+  const inv = lireJson(F_INVENTAIRE, null);
+  if (!inv || Date.now() - Date.parse(inv.faitLe) > 7 * 86400000) {
+    try { await inventaireRebuy(journal); }
+    catch (e) {
+      if (e.statut !== 403 && e.statut !== 429) throw e;
+      const nouvelEtat = etat ?? { faites: {}, echecs: {}, bloqueJusqua: 0, backoffMs: 30 * 60 * 1000, anomaliesVues: {} };
+      nouvelEtat.bloqueJusqua = Date.now() + (nouvelEtat.backoffMs ?? 30 * 60 * 1000);
+      journal(`Rebuy ${e.statut} dès l'inventaire : pause ${Math.round((nouvelEtat.backoffMs ?? 1800000) / 60000)} min, reprise au prochain run`);
+      nouvelEtat.backoffMs = Math.min((nouvelEtat.backoffMs ?? 1800000) * 2, 6 * 3600 * 1000);
+      ecrireJson(F_ETAT, nouvelEtat);
+      return { bloque: true, faites: Object.keys(nouvelEtat.faites ?? {}).length, total: 0, lignes: 0 };
+    }
+  }
+  const reste = dureeMaxMs - (Date.now() - debut);
+  if (reste <= 0) return { faites: 0, total: lireJson(F_URLS, []).length, lignes: 0, termine: false };
+  const r = await scanRebuyComplet(journal, { maxFiches, dureeMaxMs: reste });
+  if (r.termine) {
+    const etatFinal = lireJson(F_ETAT, { faites: {} });
+    let rearmees = 0;
+    for (const [url, t] of Object.entries(etatFinal.faites)) if (Date.now() - t > 7 * 86400000) { delete etatFinal.faites[url]; rearmees++; }
+    if (rearmees) { ecrireJson(F_ETAT, etatFinal); journal(`Rebuy full scan complet, ${rearmees} fiches à rafraîchir (> 7 j) au prochain run`); }
+  }
+  return r;
+}
+
 // Boucle de fond pour le mode --watch : inventaire hebdomadaire, scan
 // jusqu'au bout, puis rafraîchissement des prix vieux de > 7 jours.
 // Ne bloque jamais les passages d'alertes, ne demande rien à Steven.
@@ -337,10 +381,15 @@ export function demarrerFullScanRebuy(journal = () => {}, onAnomalie = null) {
   })();
 }
 
-// CLI manuel (tests/diagnostic sur le PC) : --inventaire | --scan [max]
+// CLI : --inventaire | --scan [max] | --actions [maxFiches] [minutes]
 if (process.argv[1]?.endsWith('rebuy-fullscan.js')) {
   const journal = (m) => console.log(`  ${m}`);
   const max = Number(process.argv[3]) || Infinity;
-  (process.argv[2] === '--inventaire' ? inventaireRebuy(journal) : scanRebuyComplet(journal, { maxFiches: max }))
+  const travail = process.argv[2] === '--inventaire' ? inventaireRebuy(journal)
+    : process.argv[2] === '--actions'
+      ? passageAutonomeRebuy(journal, { maxFiches: Number(process.argv[3]) || 700, dureeMaxMs: (Number(process.argv[4]) || 95) * 60 * 1000 })
+      : scanRebuyComplet(journal, { maxFiches: max });
+  travail
+    .then((r) => journal(`Résultat : ${JSON.stringify(r && { bloque: r.bloque ?? false, faites: r.faites, total: r.total ?? r.totalUrlsVendre, lignes: r.lignes, termine: r.termine ?? false })}`))
     .catch((e) => { console.error(e.message); process.exitCode = 1; });
 }

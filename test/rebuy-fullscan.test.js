@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parserVariantesRachat, parserTitreRebuy, parserPrixVenteRebuy,
   classerUrlRebuy, inventorier, parserLiensFiches, lignesCsv,
-  lignesDepuisFiche, anomalieLigne, etatDepuisLibelle,
+  lignesDepuisFiche, anomalieLigne, etatDepuisLibelle, budgetDepasse,
 } from '../src/rebuy-fullscan.js';
 
 // Vérité terrain 2026-12-31 (data-rebuy-verifies.json) : GoPro Hero,
@@ -73,4 +73,10 @@ test('fullscan: découverte fiches + lignes + CSV + anomalie', () => {
   assert.equal(anomalieLigne({ vente: 100, bon: 110 }).type, 'glitch');
   const csv = lignesCsv(lignes);
   assert.match(csv, /^titre;categorie;variante;vente;correct;bon;tresBon;commeNeuf;url;luLe\nGoPro Hero noir;action-cams;/);
+});
+
+test('fullscan: budget durée du passage autonome', () => {
+  assert.equal(budgetDepasse(1000, 5000, 5999), false);
+  assert.equal(budgetDepasse(1000, 5000, 6000), true);
+  assert.equal(budgetDepasse(1000, Infinity, 10 ** 12), false);
 });
