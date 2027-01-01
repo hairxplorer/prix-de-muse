@@ -149,6 +149,8 @@ async function main() {
     if (changes) process.exit(42); // le lanceur relance avec le nouveau code
   }
   if (args.includes('--watch')) {
+    if (!verrouInstanceUnique()) { console.log('Déjà en service, doublon arrêté'); return; }
+    installerDemarrageAuto(journal);
     console.log(`Prix de Muse en boucle (${dryRun ? 'dry-run' : 'alertes actives'}). Ctrl+C pour arrêter.`);
     const prochain = Object.fromEntries(Object.keys(SOURCES).map((nom) => [nom, 0]));
     // Mise à jour automatique en continu, comme Claude : toutes les
