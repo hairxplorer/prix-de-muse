@@ -288,7 +288,7 @@
     },
     "enseignes": {
       "actif": true,
-      "sites": []
+      "sites": [{"nom":"LDLC promos","url":"https://www.ldlc.com/promotions/"},{"nom":"Materiel.net promos","url":"https://www.materiel.net/promotions/"},{"nom":"Rue du Commerce","url":"https://www.rueducommerce.fr/promotions"},{"nom":"Cdiscount promos","url":"https://www.cdiscount.com/promotions.html"},{"nom":"TopAchat promos","url":"https://www.topachat.com/pages/promotions.php"},{"nom":"Grosbill promos","url":"https://www.grosbill.com/promotions"},{"nom":"Micromania promos","url":"https://www.micromania.fr/promotions.html"}]
     },
     "rss": {
       "actif": true,
