@@ -16,8 +16,7 @@ import { pause } from './http.js';
 import { traduireTitre } from './traduire.js';
 import { miseAJour } from './maj.js';
 import { verifierFiche } from './verifier.js';
-import { scanRebuy } from './rebuy-scan.js';
-import { construireCatalogue } from './rebuy-catalogue.js';
+import { demarrerFullScanRebuy } from './rebuy-fullscan.js';
 import { installerDemarrageAuto, verrouInstanceUnique } from './autostart.js';
 
 const args = process.argv.slice(2);
@@ -115,15 +114,8 @@ async function passage(config, memoire, historique, noms) {
       await pause(8000);
     }
   }
-  if (config.arbitrage?.actif && !dryRun) {
-    await construireCatalogue(journal).catch(e => journal('Catalogue Rebuy : ' + e.message));
-    const anomalies = await scanRebuy(journal);
-    for (const a of anomalies) {
-      journal('Rebuy anomalie ' + a.type + ' : ' + a.titre + ' rachat bon ' + a.matrice.bon + ' EUR vs vente ' + a.prixVente + ' EUR');
-      const webhook = config.env.discordWebhooks?.arbitrage || config.env.discordWebhook;
-      if (webhook) await fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'Prix de Muse', content: 'Rachat Rebuy anormalement cher : ' + a.titre + ' — Rebuy paie ' + a.matrice.bon + ' EUR en bon etat (correct ' + a.matrice.correct + ' EUR, tres bon ' + a.matrice.tresBon + ' EUR), vente ' + a.prixVente + ' EUR. Cherche-le sur Leboncoin/Vinted/Easy Cash sous ' + Math.round(a.matrice.bon * 0.7) + ' EUR. ' + a.url }) }).catch(() => {});
-    }
-  }
+  // Full scan Rebuy : tâche de fond du mode --watch (voir plus bas),
+  // il ne bloque plus les passages d'alertes.
   const releves = historique.noter(offres);
   console.log(`Historique maison : ${releves} relevés notés, ${historique.taille} produits suivis.`);
   if (dryRun) console.log('\n(dry-run : rien envoyé, alertes non marquées comme vues ; l\'historique, lui, apprend)');
@@ -151,6 +143,15 @@ async function main() {
   if (args.includes('--watch')) {
     if (!verrouInstanceUnique()) { console.log('Déjà en service, doublon arrêté'); return; }
     installerDemarrageAuto(journal);
+    // Full scan Rebuy en fond : inventaire sitemap complet + toutes les
+    // fiches /vendre/, résumable, anomalies rachat/vente sur Discord.
+    if (config.arbitrage?.actif && !dryRun) {
+      demarrerFullScanRebuy(journal, (a) => {
+        journal(`Rebuy anomalie ${a.type} : ${a.titre} rachat bon ${a.bon} EUR vs vente ${a.vente} EUR`);
+        const webhook = config.env.discordWebhooks?.arbitrage || config.env.discordWebhook;
+        if (webhook) fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'Prix de Muse', content: `Rachat Rebuy anormalement cher : ${a.titre} (${a.variante}) — Rebuy paie ${a.bon} EUR en bon etat (correct ${a.correct} EUR, tres bon ${a.tresBon} EUR), vente ${a.vente} EUR. Cherche-le sur Leboncoin/Vinted/Easy Cash sous ${Math.round(a.bon * 0.7)} EUR. ${a.url}` }) }).catch(() => {});
+      });
+    }
     console.log(`Prix de Muse en boucle (${dryRun ? 'dry-run' : 'alertes actives'}). Ctrl+C pour arrêter.`);
     const prochain = Object.fromEntries(Object.keys(SOURCES).map((nom) => [nom, 0]));
     // Mise à jour automatique en continu, comme Claude : toutes les
