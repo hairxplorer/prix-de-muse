@@ -20,6 +20,8 @@ import { miseAJour } from './maj.js';
 const verifierFiche = (await import('./verifier.js').catch(() => ({}))).verifierFiche ?? (async () => ({ ok: true, note: 'vérification indisponible' }));
 const demarrerFullScanRebuy = (await import('./rebuy-fullscan.js').catch(() => ({}))).demarrerFullScanRebuy ?? (() => {});
 const demarrerScanVraiesAffaires = (await import('./vraies-affaires.js').catch(() => ({}))).demarrerScanVraiesAffaires ?? (() => {});
+const _modeles = await import('./modeles.js').catch(() => ({}));
+const _regroup = await import('./regroupement.js').catch(() => ({}));
 const _autostart = await import('./autostart.js').catch(() => ({}));
 const installerDemarrageAuto = _autostart.installerDemarrageAuto ?? (() => false);
 const verrouInstanceUnique = _autostart.verrouInstanceUnique ?? (() => true);
@@ -34,8 +36,16 @@ async function passage(config, memoire, historique, noms) {
   // puis on repère les variantes isolées. Les relevés sont notés après
   // l'évaluation pour ne pas se comparer à soi-même.
   const offres = marquerVariantesIsolees(brutes.map((offre) => historique.enrichir(offre)));
+  if (_modeles.MemoireModeles) {
+    let releves = {}; try { releves = JSON.parse(readFileSync('data/modeles.json', 'utf8')); } catch {}
+    const mm = new _modeles.MemoireModeles(releves);
+    for (const o of offres) { const a = mm.anomalie(o); if (a && !(o.avant > o.prix)) { o.avant = a.mediane; o.ailleurs = a.ailleurs; } }
+    for (const o of offres) mm.noter(o);
+    try { mkdirSync('data', { recursive: true }); writeFileSync('data/modeles.json', JSON.stringify(mm.releves)); } catch {}
+  }
   const resultats = offres.map((offre) => evaluer(offre, config));
-  const retenues = trierParScore(resultats.filter((r) => r.accepte && !memoire.dejaVue(r.offre)));
+  let retenues = trierParScore(resultats.filter((r) => r.accepte && !memoire.dejaVue(r.offre)));
+  if (_regroup.regrouperAlertes) { const { immediates, groupees } = _regroup.regrouperAlertes(retenues, { maxParMagasinHeure: 5 }); for (const g of groupees) journal(`${g.magasin} : ${g.alertes.length} alertes regroupées`); retenues = immediates; }
   const rejetees = resultats.filter((r) => !r.accepte);
   const doublons = resultats.filter((r) => r.accepte && memoire.dejaVue(r.offre)).length;
 
