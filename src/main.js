@@ -18,6 +18,7 @@ import { miseAJour } from './maj.js';
 import { verifierFiche } from './verifier.js';
 import { scanRebuy } from './rebuy-scan.js';
 import { construireCatalogue } from './rebuy-catalogue.js';
+import { installerDemarrageAuto, verrouInstanceUnique } from './autostart.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
