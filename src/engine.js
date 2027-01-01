@@ -32,7 +32,7 @@ export function evaluer(offre, config) {
   if (!offre.titre || offre.titre.trim().length < 8) return rejeter('titre vide ou trop court');
   if (/bonne ann|joyeux|feliz|frohes|selection|panier|lot surprise/.test(titre)) return rejeter('page promo ou sélection, pas un produit');
   // Prix aberrant (règle Claude : au-delà de 8x, suspect ; ici 20x sans erreur signalée = rejet)
-  if (offre.avant / offre.prix > 20 && !offre.erreurSignalee && !offre.chuteRecente) return rejeter('prix aberrant non prouvé (plus de 20x)');
+  if (offre.avant / offre.prix > 8 && !offre.erreurSignalee && !offre.chuteRecente) return rejeter('prix aberrant non prouvé (plus de 8x, probablement un montant de code promo)');
   if (/expiré|expire|terminé|termine|rupture de stock|épuisé/.test(titre)) return rejeter('offre terminée');
   if (offre.type === 'humain' && offre.date && Date.now() - offre.date > (config.ageMaxHeuresHumain ?? 6) * 3_600_000) {
     return rejeter('signalement trop ancien, offre probablement terminée');
