@@ -12,7 +12,7 @@ const FICHIERS = [
   'config.json', 'package.json', 'LANCER LE SCAN.bat',
   'src/config.js', 'src/engine.js', 'src/history.js', 'src/http.js',
   'src/main.js', 'src/maj.js', 'src/arbitrage.js', 'src/prixdefou.js', 'src/marketplaces.js', 'src/rebuy-scan.js', 'src/verifier.js', 'src/rebuy-catalogue.js', 'src/autostart.js', 'src/notify.js', 'src/parsers.js',
-  'src/sitemap.js', 'src/sources.js', 'src/store.js', 'src/traduire.js', 'src/rebuy-fullscan.js', 'src/vraies-affaires.js',
+  'src/sitemap.js', 'src/sources.js', 'src/store.js', 'src/traduire.js', 'src/rebuy-fullscan.js', 'src/vraies-affaires.js', 'src/modeles.js', 'src/regroupement.js',
 ];
 export async function miseAJour(journal = console.log) {
   let changes = 0;
