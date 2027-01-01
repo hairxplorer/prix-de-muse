@@ -108,10 +108,10 @@ export function parserVariantesRachat(html) {
       const etat = etatDepuisLibelle(v.grade ?? v.condition ?? v.label ?? v.name);
       const attributs = {};
       for (const [k, val] of Object.entries(v)) {
-        if (/price|amount|payout|label|grade|condition|id|sku|ean|url|image|stock|available/i.test(k)) continue;
+        if (/price|amount|payout|label|grade|condition|id|sku|ean|url|image|stock|available|quantity|fullBattery|lowest|percent/i.test(k)) continue;
         if (['string', 'number', 'boolean'].includes(typeof val)) attributs[k] = val;
       }
-      const variante = [v.label ?? v.name ?? '', ...Object.entries(attributs).map(([k, val]) => `${k}=${val}`)]
+      const variante = [/^a[1-4]$/i.test(v.label ?? '') ? '' : (v.label ?? v.name ?? ''), ...Object.entries(attributs).map(([k, val]) => `${k}=${val}`)]
         .filter(Boolean).join(' | ') || 'standard';
       const signature = JSON.stringify(attributs);
       if (!groupes.has(signature)) groupes.set(signature, { variante, attributs, matrice: {}, source: brut != null ? 'purchasePrice' : 'variants.price' });
@@ -237,8 +237,13 @@ export async function inventaireRebuy(journal = () => {}, pauseMs = () => 1500 +
 // fiches découvertes dans la page pour les ajouter à la file.
 export function lignesDepuisFiche(html, url, luLe = new Date().toISOString()) {
   const titre = parserTitreRebuy(html) ?? url.split('/').pop().replace(/_\d+$/, '').replace(/-/g, ' ');
-  const categorie = classerUrlRebuy(url)?.categorie ?? '';
-  const vente = parserPrixVenteRebuy(html);
+  const canonique = html.match(/"canonicalUrl"\s*:\s*"([^"]+)"/)?.[1]?.replace(/\\\//g, '/');
+  const categorie = (canonique ? classerUrlRebuy(canonique)?.categorie : null) ?? classerUrlRebuy(url)?.categorie ?? '';
+  let vente = parserPrixVenteRebuy(html);
+  if (vente == null) {
+    const m = html.match(/"price"\s*:\s*(\d{3,7})\s*,\s*"purchasePrice"\s*:\s*\d+[^}]*"label"\s*:\s*"A1"/);
+    if (m) vente = Number(m[1]) / 100;
+  }
   const lignes = parserVariantesRachat(html).map((g) => ({
     titre, categorie, variante: g.variante, vente,
     correct: g.matrice.correct ?? null, bon: g.matrice.bon ?? null,

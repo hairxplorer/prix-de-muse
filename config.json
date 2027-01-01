@@ -384,7 +384,7 @@
       "recherches": [
         {
           "terme": "ps5",
-          "prixMax": 300
+          "prixMax": 350
         },
         {
           "terme": "nintendo switch oled",
@@ -393,14 +393,6 @@
         {
           "terme": "gopro hero",
           "prixMax": 60
-        },
-        {
-          "terme": "macbook air m1",
-          "prixMax": 300
-        },
-        {
-          "terme": "airpods pro",
-          "prixMax": 70
         },
         {
           "terme": "canon eos",
@@ -424,15 +416,15 @@
         },
         {
           "terme": "sony rx100",
-          "prixMax": 250
+          "prixMax": 350
         },
         {
           "terme": "canon g7x",
-          "prixMax": 250
+          "prixMax": 350
         },
         {
           "terme": "fujifilm x100",
-          "prixMax": 400
+          "prixMax": 350
         }
       ]
     },
@@ -502,8 +494,15 @@
   "arbitrage": {
     "actif": true,
     "portEstime": 6,
-    "beneficeMin": 15,
+    "beneficeMin": 80,
     "margeMin": 0.2,
-    "verificationsParPassage": 15
+    "verificationsParPassage": 15,
+    "vraiesAffaires": {
+      "actif": true,
+      "prixMax": 350,
+      "gainMinBon": 80,
+      "passageMinutes": 20,
+      "recherchesParPassage": 2
+    }
   }
 }

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Rebuy full scan (Prix de Muse)",
+  "version": "1.0.0",
+  "description": "Full scan Rebuy autonome : inventaire sitemap + prix de rachat par variante, cadence douce, export CSV/JSON.",
+  "permissions": ["storage", "downloads", "alarms"],
+  "host_permissions": ["https://www.rebuy.fr/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Rebuy full scan : démarrer / exporter" }
+}

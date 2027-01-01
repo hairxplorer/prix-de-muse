@@ -105,3 +105,28 @@ export async function envoyerArbitrage(webhook, offre, arbitrage, lienRebuy) {
     headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
   if (!reponse.ok) throw new Error(`Discord ${reponse.status}`);
 }
+
+// Alerte « vraie affaire » profil FZ : gain bon ET correct, ratio,
+// verdict et risque de déclassement. Pas de relais brut.
+export async function envoyerVraieAffaire(webhook, offre, evaluation) {
+  const { ligne, total, gainBon, gainCorrect, ratio, verdict, varianteAConfirmer } = evaluation;
+  const corps = {
+    username: 'Prix de Muse',
+    content: `💯 **+${gainBon.toFixed(2).replace('.', ',')} € net (bon état)** · ${gainCorrect >= 0 ? '+' : ''}${gainCorrect.toFixed(2).replace('.', ',')} € si correct · ratio ${String(ratio).replace('.', ',')} · ${offre.titre} (${offre.source})`,
+    embeds: [{
+      title: offre.titre.slice(0, 250), url: offre.url, color: gainCorrect >= 0 ? 0x00c853 : 0xff8800,
+      ...(offre.image ? { image: { url: offre.image }, thumbnail: { url: offre.image } } : {}),
+      description: `${verdict}\nAchat ${euros(offre.prix)} + frais estimés = **${euros(total)} livré**. Rebuy rachète **${euros(ligne.bon)} en bon état**, ${euros(ligne.correct)} en correct, ${euros(ligne.tresBon)} en très bon (envoi Rebuy gratuit).${varianteAConfirmer ? '\n⚠️ Variante/couleur à confirmer : calcul fait sur le rachat le plus bas possible.' : ''}\nRisque : déclassement à l'inspection si état/accessoires (batterie, chargeur) non conformes ; retour gratuit si contre-offre refusée.\n[Ouvrir l'annonce](${offre.url}) · [Fiche rachat Rebuy](${ligne.url})`,
+      fields: [
+        { name: 'Gain bon état', value: `+${euros(gainBon)}`, inline: true },
+        { name: 'Gain si correct', value: `${gainCorrect >= 0 ? '+' : ''}${euros(gainCorrect)}`, inline: true },
+        { name: 'Ratio rachat/total', value: String(ratio).replace('.', ','), inline: true },
+        { name: 'Modèle Rebuy', value: `${ligne.titre} (${ligne.variante})`, inline: false },
+      ],
+      footer: { text: `${offre.source}${offre.lieu ? ' · ' + offre.lieu : ''} · annonce à revérifier en direct avant paiement, paiement sécurisé uniquement` },
+    }],
+  };
+  const reponse = await fetch(webhook, { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+  if (!reponse.ok) throw new Error(`Discord ${reponse.status}`);
+}

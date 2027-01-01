@@ -6,6 +6,7 @@
 export function parserLeboncoin(json) {
   return (json.ads ?? []).map((a) => ({
     titre: a.subject,
+    description: a.body ?? '',
     prix: Array.isArray(a.price) ? a.price[0] : a.price,
     url: a.url,
     image: a.images?.urls?.[0] ?? null,
@@ -18,6 +19,7 @@ export function parserLeboncoin(json) {
 export function parserVinted(json) {
   return (json.items ?? []).map((i) => ({
     titre: i.title,
+    description: i.description ?? '',
     prix: Number(i.price?.amount ?? i.price),
     url: i.url,
     image: i.photo?.url ?? null,

@@ -8,16 +8,21 @@ import { evaluer, trierParScore } from './engine.js';
 import { Memoire } from './store.js';
 import { Historique, marquerVariantesIsolees } from './history.js';
 import { lireSources, etatSources, SOURCES } from './sources.js';
-import { formaterConsole, envoyerDiscord, choisirWebhooks, envoyerArbitrage } from './notify.js';
+import { formaterConsole, envoyerDiscord, choisirWebhooks, envoyerArbitrage, envoyerVraieAffaire } from './notify.js';
 import { prixRachatRebuy, evaluerArbitrage, nettoyerModele } from './arbitrage.js';
 import { capturerPrixDeFou } from './prixdefou.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pause } from './http.js';
 import { traduireTitre } from './traduire.js';
 import { miseAJour } from './maj.js';
-import { verifierFiche } from './verifier.js';
-import { demarrerFullScanRebuy } from './rebuy-fullscan.js';
-import { installerDemarrageAuto, verrouInstanceUnique } from './autostart.js';
+// Imports optionnels : un ancien maj.js peut ne pas avoir téléchargé ces
+// fichiers, le bot doit démarrer quand même et se réparer à la maj suivante.
+const verifierFiche = (await import('./verifier.js').catch(() => ({}))).verifierFiche ?? (async () => ({ ok: true, note: 'vérification indisponible' }));
+const demarrerFullScanRebuy = (await import('./rebuy-fullscan.js').catch(() => ({}))).demarrerFullScanRebuy ?? (() => {});
+const demarrerScanVraiesAffaires = (await import('./vraies-affaires.js').catch(() => ({}))).demarrerScanVraiesAffaires ?? (() => {});
+const _autostart = await import('./autostart.js').catch(() => ({}));
+const installerDemarrageAuto = _autostart.installerDemarrageAuto ?? (() => false);
+const verrouInstanceUnique = _autostart.verrouInstanceUnique ?? (() => true);
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -85,7 +90,8 @@ async function passage(config, memoire, historique, noms) {
     }
     let cacheRebuy = {};
     try { cacheRebuy = JSON.parse(readFileSync('data/rebuy-cache.json', 'utf8')); } catch {}
-    const candidates = offres.filter((o) => o.prix >= 30 && nettoyerModele(o.titre) && !memoire.dejaVue(o))
+    const candidates = offres.filter((o) => o.prix >= 30 && nettoyerModele(o.titre) && !memoire.dejaVue(o)
+      && !/iphone|ipad|macbook|apple|airpods|écouteur|ecouteur|smartphone/i.test(o.titre))
       .sort((a, b) => (b.avant ? b.avant - b.prix : b.prix) - (a.avant ? a.avant - a.prix : a.prix))
       .slice(0, config.arbitrage.verificationsParPassage ?? 15);
     for (const offre of candidates) {
@@ -151,6 +157,14 @@ async function main() {
         const webhook = config.env.discordWebhooks?.arbitrage || config.env.discordWebhook;
         if (webhook) fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'Prix de Muse', content: `Rachat Rebuy anormalement cher : ${a.titre} (${a.variante}) — Rebuy paie ${a.bon} EUR en bon etat (correct ${a.correct} EUR, tres bon ${a.tresBon} EUR), vente ${a.vente} EUR. Cherche-le sur Leboncoin/Vinted/Easy Cash sous ${Math.round(a.bon * 0.7)} EUR. ${a.url}` }) }).catch(() => {});
       });
+    }
+    // Vraies affaires arbitrage Rebuy (profil FZ) : scan arrière-plan
+    // Leboncoin/Vinted croisé localement au catalogue complet, alertes 💯.
+    if (config.arbitrage?.actif && config.arbitrage?.vraiesAffaires?.actif !== false && !dryRun) {
+      demarrerScanVraiesAffaires({ config, memoire, journal, envoyer: async (offre, evaluation) => {
+        const webhook = config.env.discordWebhooks?.cent || config.env.discordWebhooks?.arbitrage || config.env.discordWebhooks?.urgent || config.env.discordWebhook;
+        if (webhook) await envoyerVraieAffaire(webhook, offre, evaluation);
+      } });
     }
     console.log(`Prix de Muse en boucle (${dryRun ? 'dry-run' : 'alertes actives'}). Ctrl+C pour arrêter.`);
     const prochain = Object.fromEntries(Object.keys(SOURCES).map((nom) => [nom, 0]));
