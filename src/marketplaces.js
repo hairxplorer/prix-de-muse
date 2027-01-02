@@ -16,7 +16,7 @@ export function parserLeboncoin(json) {
   })).filter((o) => o.titre && o.prix >= 30);
 }
 
-export function parserVinted(json) {
+export function parserVinted(json, prixMin = 30) {
   return (json.items ?? []).map((i) => ({
     titre: i.title,
     description: i.description ?? '',
@@ -54,7 +54,7 @@ export async function chercherVinted(terme, prixMax) {
   const r = await fetch(url, { headers: { ...ENTETES, cookie: cookieVinted, accept: 'application/json', referer: 'https://www.vinted.fr/' } });
   if (r.status === 401 || r.status === 403) { cookieVinted = ''; throw new Error(`Vinted ${r.status}`); }
   if (!r.ok) throw new Error(`Vinted ${r.status}`);
-  return parserVinted(await r.json());
+  return parserVinted(await r.json(), 1);
 }
 
 // Prix de revente constaté : médiane des annonces actives comparables,
@@ -63,5 +63,6 @@ export function prixConstate(annonces) {
   const prix = annonces.map((a) => a.prix).filter((p) => p > 0).sort((a, b) => a - b);
   if (prix.length < 5) return null;
   const mediane = prix[Math.floor(prix.length / 2)];
-  return { mediane, annonces: prix.length, plusBas: prix[0] };
+  const liens = annonces.filter((a) => a.prix > 0 && a.url).sort((a, b) => Math.abs(a.prix - mediane) - Math.abs(b.prix - mediane)).slice(0, 3).map((a) => a.url);
+  return { mediane, annonces: prix.length, plusBas: prix[0], liens };
 }

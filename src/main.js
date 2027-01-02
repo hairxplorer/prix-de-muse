@@ -8,7 +8,7 @@ import { evaluer, trierParScore } from './engine.js';
 import { Memoire } from './store.js';
 import { Historique, marquerVariantesIsolees } from './history.js';
 import { lireSources, etatSources, SOURCES } from './sources.js';
-import { formaterConsole, envoyerDiscord, choisirWebhooks, envoyerArbitrage, envoyerVraieAffaire } from './notify.js';
+import { formaterConsole, envoyerDiscord, choisirWebhooks, envoyerArbitrage, envoyerVraieAffaire, envoyerSportsDirect } from './notify.js';
 import { prixRachatRebuy, evaluerArbitrage, nettoyerModele } from './arbitrage.js';
 import { capturerPrixDeFou } from './prixdefou.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -22,6 +22,7 @@ const demarrerFullScanRebuy = (await import('./rebuy-fullscan.js').catch(() => (
 const demarrerScanVraiesAffaires = (await import('./vraies-affaires.js').catch(() => ({}))).demarrerScanVraiesAffaires ?? (() => {});
 const _modeles = await import('./modeles.js').catch(() => ({}));
 const _regroup = await import('./regroupement.js').catch(() => ({}));
+const demarrerScanSportsDirect = (await import('./sportsdirect.js').catch(() => ({}))).demarrerScanSportsDirect ?? (() => {});
 const _autostart = await import('./autostart.js').catch(() => ({}));
 const installerDemarrageAuto = _autostart.installerDemarrageAuto ?? (() => false);
 const verrouInstanceUnique = _autostart.verrouInstanceUnique ?? (() => true);
@@ -36,6 +37,8 @@ async function passage(config, memoire, historique, noms) {
   // puis on repère les variantes isolées. Les relevés sont notés après
   // l'évaluation pour ne pas se comparer à soi-même.
   const offres = marquerVariantesIsolees(brutes.map((offre) => historique.enrichir(offre)));
+  // Mémoire inter-magasins : un prix ≤ moitié de la médiane des autres
+  // magasins devient une anomalie, même sans prix barré.
   if (_modeles.MemoireModeles) {
     let releves = {}; try { releves = JSON.parse(readFileSync('data/modeles.json', 'utf8')); } catch {}
     const mm = new _modeles.MemoireModeles(releves);
@@ -45,7 +48,11 @@ async function passage(config, memoire, historique, noms) {
   }
   const resultats = offres.map((offre) => evaluer(offre, config));
   let retenues = trierParScore(resultats.filter((r) => r.accepte && !memoire.dejaVue(r.offre)));
-  if (_regroup.regrouperAlertes) { const { immediates, groupees } = _regroup.regrouperAlertes(retenues, { maxParMagasinHeure: 5 }); for (const g of groupees) journal(`${g.magasin} : ${g.alertes.length} alertes regroupées`); retenues = immediates; }
+  if (_regroup.regrouperAlertes) {
+    const { immediates, groupees } = _regroup.regrouperAlertes(retenues, { maxParMagasinHeure: 5 });
+    for (const g of groupees) journal(`${g.magasin} : ${g.alertes.length} alertes regroupées (plafond horaire)`);
+    retenues = immediates;
+  }
   const rejetees = resultats.filter((r) => !r.accepte);
   const doublons = resultats.filter((r) => r.accepte && memoire.dejaVue(r.offre)).length;
 
@@ -176,6 +183,13 @@ async function main() {
         if (webhook) await envoyerVraieAffaire(webhook, offre, evaluation);
       } });
     }
+    // Sports Direct x Vinted : marques bradees croisees revente constatee.
+    if (!dryRun) demarrerScanSportsDirect({ config, journal, envoyer: async (offre, evaluation) => {
+      const webhook = evaluation.margeNette >= 20
+        ? (config.env.discordWebhooks?.fort || config.env.discordWebhook)
+        : (config.env.discordWebhooks?.normal || config.env.discordWebhook);
+      if (webhook) await envoyerSportsDirect(webhook, offre, evaluation);
+    } });
     console.log(`Prix de Muse en boucle (${dryRun ? 'dry-run' : 'alertes actives'}). Ctrl+C pour arrêter.`);
     const prochain = Object.fromEntries(Object.keys(SOURCES).map((nom) => [nom, 0]));
     // Mise à jour automatique en continu, comme Claude : toutes les

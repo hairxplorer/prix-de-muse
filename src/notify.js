@@ -130,3 +130,26 @@ export async function envoyerVraieAffaire(webhook, offre, evaluation) {
     headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
   if (!reponse.ok) throw new Error(`Discord ${reponse.status}`);
 }
+
+// Alerte Sports Direct x Vinted : marge nette apres frais/port,
+// revente constatee (mediane + liens preuve), pas d'estimation.
+export async function envoyerSportsDirect(webhook, offre, evaluation) {
+  const corps = {
+    username: 'Prix de Muse',
+    content: `👟 **+${evaluation.margeNette.toFixed(2).replace('.', ',')} € net estimé** · ${offre.titre} (Sports Direct)`,
+    embeds: [{
+      title: offre.titre.slice(0, 250), url: offre.url,
+      color: evaluation.margeNette >= 20 ? 0x00c853 : 0xff8800,
+      ...(offre.image ? { image: { url: offre.image }, thumbnail: { url: offre.image } } : {}),
+      description: `${evaluation.verdict}\nAchat Sports Direct **${euros(offre.prix)}**${offre.avant ? ` (barré ${euros(offre.avant)})` : ''}. Revente Vinted constatée : médiane **${euros(evaluation.revente)}** sur ${evaluation.annonces} annonces comparables (plus bas ${euros(evaluation.plusBas)}).\nMarge nette = revente − frais Vinted ~${euros(evaluation.frais)} − port estimé ${euros(evaluation.portEstime)} − achat = **+${euros(evaluation.margeNette)}**.\n[Ouvrir Sports Direct](${offre.url})${evaluation.liens.length ? ' · Preuves Vinted : ' + evaluation.liens.map((u, i) => `[annonce ${i + 1}](${u})`).join(' · ') : ''}`,
+      fields: [
+        { name: 'Marge nette', value: `+${euros(evaluation.margeNette)}`, inline: true },
+        { name: 'Revente constatée', value: euros(evaluation.revente), inline: true },
+        { name: 'Annonces Vinted', value: String(evaluation.annonces), inline: true },
+      ],
+      footer: { text: 'Sports Direct x Vinted · prix et tailles à revérifier avant achat, revente non garantie' },
+    }],
+  };
+  const reponse = await fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+  if (!reponse.ok) throw new Error(`Discord ${reponse.status}`);
+}

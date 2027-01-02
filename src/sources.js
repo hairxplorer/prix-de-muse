@@ -8,6 +8,8 @@ import { parserRss, parserTelegram, parserShopify, parserAmazon, parserOffresVen
 import { parserSitemap, estIndexSitemap, urlsFraiches } from './sitemap.js';
 import { parserEasyCash } from './arbitrage.js';
 import { chercherLeboncoin, chercherVinted } from './marketplaces.js';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+const _decouverte = await import('./decouverte.js').catch(() => ({}));
 
 const HEURE = 3_600_000;
 
@@ -215,7 +217,27 @@ async function sourceShopify(config, memoire, journal) {
 // Ajouter un site = une entrée { nom, url } dans config.json.
 async function sourceEnseignes(config, memoire, journal) {
   const offres = [];
-  for (const site of config.sources.enseignes.sites) {
+  // Rotation douce : 3 enseignes par passage, pour protéger l'IP.
+  // Découverte autonome : le bot examine 3 candidats par passage et active
+  // ceux qui passent l'examen rayon vs fiche (data/decouverte.json).
+  let etatDec = {}; try { etatDec = JSON.parse(readFileSync('data/decouverte.json', 'utf8')); } catch {}
+  if (_decouverte.examinerSite && (config.sources.enseignes.candidats?.length || _decouverte.CANDIDATS?.length)) {
+    const _cands = _decouverte.prochainsCandidats(config.sources.enseignes.candidats?.length ? config.sources.enseignes.candidats : _decouverte.CANDIDATS, etatDec, 30);
+    // 10 examens en parallèle, domaines différents : rapide sans bourriner un site.
+    for (let i = 0; i < _cands.length; i += 10) {
+      await Promise.all(_cands.slice(i, i + 10).map(async (domaine) => {
+        const r = await _decouverte.examinerSite(domaine, journal).catch((e) => ({ actif: false, raison: e.message }));
+        etatDec[domaine] = { ...r, t: Date.now() };
+        journal(`Découverte ${domaine} : ${r.actif ? 'activé ' + r.url : 'écarté (' + r.raison + ')'}`);
+      }));
+    }
+    try { mkdirSync('data', { recursive: true }); writeFileSync('data/decouverte.json', JSON.stringify(etatDec)); } catch {}
+  }
+  const decouverts = Object.entries(etatDec).filter(([, v]) => v.actif).map(([d, v]) => ({ nom: d, url: v.url, chaud: v.chaud }));
+  const tousSites = [...config.sources.enseignes.sites, ...decouverts];
+  const passageE = Math.floor(Date.now() / ((config.cadencesSecondes?.enseignes ?? 1800) * 1000));
+  const sites = _decouverte.vagueSites ? _decouverte.vagueSites(tousSites, passageE, 6) : tousSites.slice(0, 3);
+  for (const site of sites) {
     const nom = `enseigne:${site.nom}`;
     if (memoire.enPause(nom)) { journal(`${site.nom} : en pause (backoff)`); continue; }
     try {
