@@ -1,12 +1,12 @@
 {
   "cadencesSecondes": {
     "amazon": 1800,
-    "enseignes": 1800,
+    "enseignes": 300,
     "rss": 60,
     "shopify": 1800,
     "telegram": 60,
-    "surveillance": 900,
-    "easycash": 900,
+    "surveillance": 300,
+    "easycash": 300,
     "marketplaces": 1800
   },
   "historique": {
