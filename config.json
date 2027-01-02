@@ -101,10 +101,10 @@
   "seuils": {
     "boutique": 70,
     "favori": 30,
-    "gainMinimumEuros": 25,
+    "gainMinimumEuros": 15,
     "gainUrgentEuros": 60,
     "historique": 50,
-    "humain": 55,
+    "humain": 50,
     "prixGonfles": 85,
     "remiseForte": 70,
     "remiseUrgente": 85,
