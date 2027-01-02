@@ -147,7 +147,7 @@ async function sourceAmazon(config, memoire, journal) {
 
 async function sourceRss(config, memoire, journal) {
   const offres = [];
-  for (const flux of config.sources.rss.flux) {
+  for (const flux of config.sources.rss.flux.filter((f) => f.actif !== false)) {
     const nom = `rss:${flux.nom}`;
     if (memoire.enPause(nom)) { journal(`${flux.nom} : en pause (backoff)`); continue; }
     try {
