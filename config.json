@@ -660,13 +660,15 @@
           "nom": "Dealabs erreurs de prix",
           "url": "https://www.dealabs.com/rss/groupe/erreur-de-prix",
           "erreurSignalee": true,
-          "langue": "fr"
+          "langue": "fr",
+          "actif": false
         },
         {
           "nom": "Dealabs nouveautés",
           "url": "https://www.dealabs.com/rss",
           "erreurSignalee": false,
-          "langue": "fr"
+          "langue": "fr",
+          "actif": false
         },
         {
           "nom": "mydealz Preisfehler (Allemagne)",
