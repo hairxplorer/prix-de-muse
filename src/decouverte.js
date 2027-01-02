@@ -9,6 +9,10 @@ async function lirePage(url){const h=await lireTexte(url);if(estPageBloquee(h))t
 import { parserEnseigne, robotsAutorise } from './parsers.js';
 import { prixDepuisFiche } from './verifier.js';
 
+// Version de l'examen : incrémenter quand le parser s'améliore, les
+// écartés d'une version antérieure sont réexaminés sans attendre 30 jours
+// (v2 = repli cartes HTML, après 60 sites / 0 activé le 2027-01-02).
+export const VERSION_EXAMEN = 2;
 export const CHEMINS_RAYONS = ['/promotions', '/promo', '/soldes', '/outlet', '/collections/all', '/'];
 export const RAYONS_CHAUDS = /console|ps5|xbox|nintendo|switch|lego|carte|pokemon|tcg|photo|appareil/i;
 
@@ -41,19 +45,22 @@ export async function examinerSite(domaine, journal = () => {}) {
     }
     if (testees === 0 || confirmees >= 1) {
       journal(`Découverte : ${domaine}${chemin} activé (${offres.length} produits, ${confirmees}/${testees} fiches cohérentes)`);
-      return { actif: true, url: `https://${domaine}${chemin}`, produits: offres.length, chaud: offres.some((o) => RAYONS_CHAUDS.test(o.titre)) };
+      return { actif: true, url: `https://${domaine}${chemin}`, produits: offres.length, chaud: offres.some((o) => RAYONS_CHAUDS.test(o.titre)), version: VERSION_EXAMEN };
     }
-    return { actif: false, raison: 'prix rayon démentis par les fiches' };
+    return { actif: false, raison: 'prix rayon démentis par les fiches', version: VERSION_EXAMEN };
   }
-  return { actif: false, raison: 'aucun rayon lisible (robots, blocage ou pas de prix structurés)' };
+  return { actif: false, raison: 'aucun rayon lisible (robots, blocage ou cartes sans prix)', version: VERSION_EXAMEN };
 }
 
-// Choix de la vague de candidats à examiner ce passage : ceux jamais examinés
-// d'abord, puis les écartés anciens (> 30 jours, un site peut s'ouvrir).
+// Choix de la vague de candidats à examiner ce passage : écartés d'une
+// version d'examen antérieure d'abord (parser amélioré), puis jamais
+// examinés, puis écartés anciens (> 30 jours, un site peut s'ouvrir).
 export function prochainsCandidats(domaines, etat, max = 3, maintenant = Date.now()) {
+  const perimes = domaines.filter((d) => etat[d] && !etat[d].actif && (etat[d].version ?? 1) < VERSION_EXAMEN);
   const jamais = domaines.filter((d) => !etat[d]);
-  const anciens = domaines.filter((d) => etat[d] && !etat[d].actif && maintenant - (etat[d].t ?? 0) > 30 * 86_400_000);
-  return [...jamais, ...anciens].slice(0, max);
+  const anciens = domaines.filter((d) => etat[d] && !etat[d].actif && (etat[d].version ?? 1) >= VERSION_EXAMEN
+    && maintenant - (etat[d].t ?? 0) > 30 * 86_400_000);
+  return [...perimes, ...jamais, ...anciens].slice(0, max);
 }
 
 // Rotation des sites actifs par vagues, voie rapide pour les rayons chauds :

@@ -31,11 +31,17 @@ export function prixDepuisTexte(texte) {
   const propre = sansHtml(texte);
   const avantMatch = propre.match(/(?:au lieu de|statt|antes(?:\s+de)?|invece di|in plaats van|PVP|UVP)\s*:?\s*(\d[\d .]*(?:[.,]\d{1,2})?)\s*€/i);
   const avant = avantMatch ? montantsEuros(`${avantMatch[1]} €`)[0] ?? null : null;
-  const reducMatch = propre.match(/(\d[\d .]*(?:[.,]\d{1,2})?)\s*€\s*(?:de\s+)?(?:descuento|reducción|rabatt|remise|réduction|sconto|korting|de code|avec le code|code promo)/i) || propre.match(/(?:ahorra|économise|spare|risparmia|bespaar|code|coupon|bon de)\s*:?\s*(\d[\d .]*(?:[.,]\d{1,2})?)\s*€/i);
+  // Réduction annoncée (« 160 € de descuento », « ahorra 160 € ») : ce n'est
+  // pas le prix. Cas Steven 2027-01-01 : avant 659, réduction 160, prix 499,
+  // le bot alertait prix 160 / -76 %. On exclut la réduction des candidats.
+  const reducMatch = propre.match(/(\d[\d .]*(?:[.,]\d{1,2})?)\s*€\s*(?:de\s+)?(?:descuento|reducci[oó]n|rabatt|remise|réduction|sconto|korting)/i)
+    || propre.match(/(?:ahorra|économise|economise|spare|sparst|risparmia|bespaar|descuento de|remise de|réduction de)\s*:?\s*(\d[\d .]*(?:[.,]\d{1,2})?)\s*€/i);
   const reduction = reducMatch ? montantsEuros(`${reducMatch[1]} €`)[0] ?? null : null;
   const tous = montantsEuros(propre).filter((m) => m !== avant && m !== reduction);
   let prix = tous.length ? Math.min(...tous) : null;
+  // Garde-fou : si prix + réduction = avant, le « prix » lu était la réduction.
   if (avant && reduction && prix === null) prix = avant - reduction;
+  if (avant && prix && reduction && Math.abs(prix + reduction - avant) < 0.01 && prix < avant - reduction) prix = avant - reduction;
   return { prix, avant: avant ?? (tous.length === 2 ? Math.max(...tous) : null) };
 }
 
@@ -192,9 +198,155 @@ export function parserOffresVendeursAmazon(html, { asin, pays = 'fr', titre = ''
   return offres.sort((a,b)=>a.prix-b.prix);
 }
 
+// --- Repli HTML générique (cartes produit) ---
+// Constat PC Steven 2027-01-02 : 60 sites examinés, 0 activé, parce que
+// les pages rayons classiques (PrestaShop, WooCommerce, Magento, Shopify,
+// custom) n'exposent ni JSON-LD ni microdata. On lit donc les cartes :
+// lien + titre + prix € (+ barré, image), en écartant port, mensualités,
+// prix au kilo et accessoires évidents.
+const ACCESSOIRE_EVIDENT = /^(coque|housse|étui|etui|câble|cable|chargeur|support|protection|film|verre trempé|bracelet|sangle|adaptateur)\b/i;
+const CONTEXTE_EXCLU = /livraison|frais de port|shipping|versand|par mois|\/mois|mensualit|per month|monatlich|en \d+ fois|\d+\s*x\s*sans frais|\/kg|le kg|100\s*g\b|éco-?part|remise de|économisez|economisez|you save|rabatt/i;
+
+const nombrePrix = (brut) => {
+  let b = String(brut).replace(/[\s ]/g, '');
+  if (b.includes(',') && b.includes('.')) b = b.replace(/\./g, '').replace(',', '.');
+  else if (b.includes(',')) b = b.replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(b)) b = b.replace(/\./g, '');
+  const v = Number(b);
+  return v > 0 ? v : null;
+};
+
+// Montants € d'un fragment, classés par le contexte HTML qui les entoure
+// (pile de balises/classes) : barré (del/s/old/regular/compare), courant
+// (ins/special/sale), exclu (port, mensualité, remise annoncée...).
+function montantsClasses(fragment) {
+  const montants = [];
+  const pile = [];
+  const motif = /(?:€|EUR)\s*(\d{1,3}(?:[ .]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)|(\d{1,3}(?:[ .]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR)/g;
+  const classer = (valeur, contexte, autour) => {
+    if (!valeur) return;
+    const exclu = CONTEXTE_EXCLU.test(autour) || /(^|\s)(shipping|installment|monthly|mensuel)(\s|$)/i.test(contexte);
+    const barre = /(^|\s)(del|s)(\s|$)|old|regular|compare|was-price|barre|barré|rrp|ancien|list-price|uvp/i.test(contexte);
+    const courant = /(^|\s)ins(\s|$)|special|sale|current|final|selling|promo/i.test(contexte);
+    montants.push({ valeur, barre, courant, exclu });
+  };
+  for (const jeton of String(fragment).match(/<[^>]+>|[^<]+/g) ?? []) {
+    if (jeton.startsWith('<')) {
+      const fermante = jeton.match(/^<\/([a-z0-9-]+)/i)?.[1]?.toLowerCase();
+      if (fermante) {
+        const i = pile.map((p) => p.balise).lastIndexOf(fermante);
+        if (i >= 0) pile.length = i;
+        continue;
+      }
+      const balise = jeton.match(/^<([a-z0-9-]+)/i)?.[1]?.toLowerCase();
+      if (!balise || /^(img|br|hr|input|meta|link|source)$/.test(balise) || /\/>$/.test(jeton)) {
+        // data-price-amount (Magento) / content itemprop, même sur balise vide.
+        const dataPrix = jeton.match(/data-price-amount="([\d.,]+)"/)?.[1]
+          ?? (jeton.includes('itemprop="price"') ? jeton.match(/content="([\d.,]+)"/)?.[1] : null);
+        if (dataPrix) classer(nombrePrix(dataPrix), `${pile.map((p) => `${p.balise} ${p.classe}`).join(' ')} ${jeton}`, '');
+        continue;
+      }
+      const classe = jeton.match(/class="([^"]*)"/)?.[1] ?? '';
+      const dataPrix = jeton.match(/data-price-amount="([\d.,]+)"/)?.[1];
+      if (dataPrix) classer(nombrePrix(dataPrix), `${pile.map((p) => `${p.balise} ${p.classe}`).join(' ')} ${balise} ${classe}`, '');
+      pile.push({ balise, classe });
+      continue;
+    }
+    const texte = decoder(jeton);
+    for (const m of texte.matchAll(motif)) {
+      const autour = texte.slice(Math.max(0, m.index - 45), m.index + m[0].length + 30);
+      classer(nombrePrix(m[1] ?? m[2]), pile.map((p) => `${p.balise} ${p.classe}`).join(' '), autour);
+    }
+  }
+  return montants.filter((m) => !m.exclu && m.valeur >= 1);
+}
+
+function prixCarte(fragment) {
+  const montants = montantsClasses(fragment);
+  if (!montants.length) return null;
+  const courants = montants.filter((m) => m.courant && !m.barre);
+  const barres = montants.filter((m) => m.barre);
+  const neutres = montants.filter((m) => !m.barre && !m.courant);
+  // Prix courant : marqué sale/special d'abord, sinon plus petit neutre
+  // (le barré et les montants exclus sont déjà sortis).
+  let prix = courants.length ? Math.min(...courants.map((m) => m.valeur))
+    : neutres.length ? Math.min(...neutres.map((m) => m.valeur))
+    : Math.min(...barres.map((m) => m.valeur)); // regular seul = prix plein
+  const avantCandidats = barres.map((m) => m.valeur).filter((v) => v > prix);
+  // Sans barré marqué, un 2e montant nettement supérieur peut être l'ancien
+  // prix ; ratio borné pour ne pas prendre un accessoire/une option.
+  if (!avantCandidats.length && neutres.length > 1) {
+    const autre = Math.max(...neutres.map((m) => m.valeur));
+    if (autre > prix && autre <= prix * 8) avantCandidats.push(autre);
+  }
+  return { prix, avant: avantCandidats.length ? Math.max(...avantCandidats) : null };
+}
+
+const attribut = (balise, nom) => balise.match(new RegExp(`${nom}="([^"]*)"`, 'i'))?.[1] ?? null;
+
+function offreDepuisCarte(carte, { nom, urlBase }) {
+  const prixLu = prixCarte(carte);
+  if (!prixLu) return null;
+  const liens = [...carte.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/gi)]
+    .map((m) => decoder(m[1]).trim())
+    .filter((u) => u && !/^(#|javascript:|mailto:|tel:)/i.test(u)
+      && !/\/(cart|panier|wishlist|compare|comparateur|quickview|login|compte|checkout)\b/i.test(u));
+  if (!liens.length) return null;
+  const lienTitre = carte.match(/<h[234][^>]*>\s*<a\b[^>]*href="([^"]+)"/i)?.[1];
+  const lien = (lienTitre && liens.includes(decoder(lienTitre)) ? decoder(lienTitre) : null)
+    ?? liens.find((u) => /product|produit|\.html|\/p\/|-\d{4,}/i.test(u)) ?? liens[0];
+  let url;
+  try { url = new URL(lien, urlBase).href; } catch { return null; }
+  if (!/^https?:/.test(url)) return null;
+  const titreBrut = carte.match(/class="[^"]*(?:product-title|product-name|card__heading|woocommerce-loop-product__title|product-item-name)[^"]*"[^>]*>([\s\S]*?)<\/(?:h[234]|strong|div|span|a)>/i)?.[1]
+    ?? carte.match(/<h[234][^>]*>\s*<a\b[^>]*>([\s\S]*?)<\/a>/i)?.[1]
+    ?? [...carte.matchAll(/<a\b[^>]*title="([^"]{8,160})"/gi)].map((m) => m[1]).sort((a, b) => b.length - a.length)[0]
+    ?? carte.match(/<img\b[^>]*alt="([^"]{8,160})"/i)?.[1]
+    ?? [...carte.matchAll(/<a\b[^>]*>([^<]{8,160})<\/a>/gi)].map((m) => m[1])
+      .filter((t) => !/ajouter|panier|voir|détails?/i.test(t)).sort((a, b) => b.length - a.length)[0] ?? '';
+  const titre = sansHtml(titreBrut).replace(/\s*\d[\d .]*[.,]\d{2}\s*€.*$/, '').trim();
+  if (titre.length < 4 || ACCESSOIRE_EVIDENT.test(titre)
+    || /^(ajouter|voir|détails?|details?|en savoir|acheter|add to)/i.test(titre)) return null;
+  const img = carte.match(/<img\b[^>]*>/i)?.[0] ?? '';
+  const srcBrut = attribut(img, 'data-src') ?? attribut(img, 'data-original')
+    ?? attribut(img, 'src') ?? attribut(img, 'srcset')?.split(/[\s,]+/)[0];
+  let image = null;
+  if (srcBrut && !/^(data:|.*(?:placeholder|logo|sprite|blank))/i.test(srcBrut)) {
+    try { image = new URL(decoder(srcBrut), urlBase).href; } catch { /* image optionnelle */ }
+  }
+  return { titre, prix: prixLu.prix, avant: prixLu.avant, url, source: nom, type: 'boutique', ...(image && { image }) };
+}
+
+export function parserCartesHtml(html, { nom, urlBase } = {}) {
+  const propre = String(html).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ');
+  const marqueur = /<(?:article|li|div|section)\b[^>]*class="[^"]*(?:product-miniature|product-card|product-item|product-tile|card-wrapper|product-grid-item|grid-product)[^"]*"|<li\b[^>]*class="[^"]*\bproduct\b[^"]*"/gi;
+  const debuts = [...propre.matchAll(marqueur)].map((m) => m.index);
+  let cartes = debuts.map((d, i) => propre.slice(d, debuts[i + 1] ?? d + 12000).slice(0, 12000));
+  let offres = cartes.map((c) => offreDepuisCarte(c, { nom, urlBase })).filter(Boolean);
+  if (!debuts.length) {
+    // Custom sans classes produit : fenêtre autour de chaque lien.
+    const ancres = [...propre.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/gi)].slice(0, 400);
+    const fenetres = ancres.map((m, i) => {
+      // Fenêtre bornée au prochain lien différent : pas de prix du voisin.
+      const suivant = ancres.slice(i + 1).find((a) => a[1] !== m[1]);
+      return propre.slice(m.index, Math.min(suivant?.index ?? m.index + 3000, m.index + 3000));
+    });
+    offres = [...offres, ...fenetres.map((c) => offreDepuisCarte(c, { nom, urlBase })).filter(Boolean)];
+  }
+  // Dédoublonner par URL (lien image + lien titre), garder la plus complète.
+  const parUrl = new Map();
+  for (const o of offres) {
+    const cle = o.url.split('#')[0];
+    const deja = parUrl.get(cle);
+    const score = (x) => (x.avant ? 2 : 0) + (x.image ? 1 : 0) + Math.min(x.titre.length, 60) / 100;
+    if (!deja || score(o) > score(deja)) parUrl.set(cle, o);
+  }
+  return [...parUrl.values()].slice(0, 200);
+}
+
 // Enseigne générique : page de rayon quelconque, extraction JSON-LD
-// (Product/Offer) puis microdata itemprop. Pour ajouter un site sans
-// réécrire le moteur : une URL dans config.json suffit souvent.
+// (Product/Offer), microdata itemprop, puis repli cartes HTML.
+// Pour ajouter un site sans réécrire le moteur : une URL suffit souvent.
 export function parserEnseigne(html, { nom, urlBase } = {}) {
   const offres = [];
   for (const bloc of String(html).matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -223,7 +375,7 @@ export function parserEnseigne(html, { nom, urlBase } = {}) {
       });
     }
   }
-  if (offres.length) return offres;
+  if (offres.length >= 3) return offres;
   // Repli microdata : blocs itemscope Product avec itemprop name/price.
   for (const bloc of String(html).split(/itemscope/).slice(1)) {
     const titre = sansHtml(bloc.match(/itemprop="name"[^>]*>([\s\S]*?)<\//)?.[1] ?? '');
@@ -237,6 +389,12 @@ export function parserEnseigne(html, { nom, urlBase } = {}) {
       url: lien ? new URL(decoder(lien), urlBase).href : urlBase,
       source: nom, type: 'boutique',
     });
+  }
+  if (offres.length >= 3) return offres;
+  // Repli cartes HTML, complété sans doublon d'URL.
+  const urls = new Set(offres.map((o) => o.url.split('#')[0]));
+  for (const o of parserCartesHtml(html, { nom, urlBase })) {
+    if (!urls.has(o.url.split('#')[0])) offres.push(o);
   }
   return offres;
 }
